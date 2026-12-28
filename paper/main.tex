@@ -337,7 +337,7 @@ only on the clean training partition.
 
 Thirty training batches combine hard-rule corruption rates from 0 to 0.20
 with varied high-weight soft, low-weight soft, and unmodeled corruption
-rates. Hard corruption changes credit limit, age, or payment values to violate
+rates. Hard corruption changes credit limit, age, payment, or \texttt{SEX} values (\texttt{SEX}=9) to violate
 veto rules. High-weight soft perturbations target status/payment consistency
 and delinquency progression; low-weight perturbations alter education or
 marriage catalog codes. Unmodeled blind spots invert signs and permute
@@ -359,7 +359,9 @@ split before corruption; use Pandera only as a development-test
 oracle; include corruption outside the rule catalog; and report stratified
 quarantine over ten seeds. LogisticRegression is an additional exploratory,
 post-hoc family comparison and does not replace the primary
-HistGradientBoosting results.
+HistGradientBoosting results. The joint partial Spearman controls (for \(Q\)
+with \texttt{soft\_high} or the categorical mix) and the paired \(t\)-tests
+comparing A/B/C scenarios are post-hoc diagnostic analyses.
 
 We examine three hypotheses, none of them preregistered. H1: NCS has a
 stronger partial association with predictive degradation than the unweighted
@@ -377,7 +379,7 @@ For each of 30 batches, degradation is
 indicate a larger performance drop. We compute partial Spearman correlations
 controlling for \(Q\), ranking NCS or \(P_{\mathrm{unweighted}}\) against
 degradation. The \(p\)-values use the specified \(t\) approximation with
-\(n-3\) degrees of freedom.
+\(n-3\) degrees of freedom (with \(n-4=26\) when controlling for two covariates and \(n-8=22\) when controlling for \(Q\) plus the five mix indicators).
 
 \begin{table}[ht]
 \centering
@@ -410,9 +412,10 @@ rule mean on this benchmark. Thus H1, formulated as a weighting advantage, is
 not supported. Moreover, the 30 batches form a \(5\times 6\) factorial design (5 hard-rate
 levels \(\times\) 6 corruption mixes). Controlling for both \(Q\) and the
 \texttt{soft\_high} rate yields \(\rho=-0.138\) (\(p=0.48\)) for
-\(\Delta F_1\); controlling for both \(Q\) and the mix yields \(\rho=-0.143\)
-(\(p=0.50\)). Thus the \(p\)-value controlling only for \(Q\) should not be
-interpreted as strong independent evidence.
+\(\Delta F_1\); controlling for both \(Q\) and the categorical mix
+(\(\mathrm{df}=22\)) yields \(\rho=-0.143\) (\(p=0.50\)). Because the
+association vanishes under these additional controls, the \(Q\)-only
+\(p\)-value should not be interpreted as strong independent evidence.
 
 \begin{figure}[ht]
 \centering
@@ -434,7 +437,10 @@ matched in this experiment. Paired \(t\)-tests across the 10 seeds show no
 significant difference between C and B for HistGradientBoosting (PR-AUC
 \(p=0.26\), ROC-AUC \(p=0.15\), F1 \(p=0.41\)), and B versus A shows no
 significant drop in PR-AUC (\(p=0.19\); ROC-AUC and F1 both \(p<0.001\)).
-Thus H2 is not supported on this benchmark.
+Thus H2 is not supported on this benchmark. For HistGradientBoosting, the 95\%
+CI of the paired C\(-\)B difference in F1 is \([-0.0075, 0.0033]\), compared
+with a B\(-\)A loss of \(0.0154\). The B\(-\)A drop in PR-AUC was not
+significant, so recovery cannot be meaningfully assessed on that metric.
 
 \begin{table}[ht]
 \centering
@@ -473,7 +479,9 @@ C: Quarantine filtered
 The post-hoc comparison in Table~\ref{tab:families} shows a larger
 corruption-associated change for the scale-standardized logistic pipeline
 than for HistGradientBoosting. Nevertheless, for both families scenario C
-does not recover the scenario A performance lost in B. In the fixed corruption design,
+does not recover the scenario A performance lost in B. For LogisticRegression,
+C was significantly below B (paired \(t\)-tests: PR-AUC \(p<0.001\), ROC-AUC
+\(p=0.038\), F1 \(p=0.007\)). In the fixed corruption design,
 hard-rule quarantine removes roughly one tenth of the training records, but
 does not repair surviving records that violate soft rules or have
 out-of-catalog defects. Filtering is therefore not a substitute for
@@ -583,7 +591,9 @@ and annotated rule-compliance redundancy matrix.}
 
 Quarantine is a removal mechanism, not a repair mechanism. In this experiment,
 scenario C excludes records failing hard rules but leaves soft violations and
-blind-spot corruption among survivors. This distinction explains why a
+blind-spot corruption among survivors. Moreover, scenario C trains on 21,600
+records versus 24,000 in B, so the effect of filtering is confounded with the
+reduced sample size. This distinction explains why a
 nonzero \(Q\) does not imply that the retained dataset is clean and why NCS
 adds information not represented by \(Q\) alone. Conversely, NCS is defined
 only relative to the selected rule catalog: corruption outside

@@ -221,6 +221,7 @@ def _run_h1_h3(
     batch_compliances: list[dict[str, float]] = []
     quarantine_rates: list[float] = []
     soft_high_rates: list[float] = []
+    mix_ids: list[int] = []
     weighted_scores: list[float] = []
     unweighted_scores: list[float] = []
     delta_pr_auc: list[float] = []
@@ -239,6 +240,7 @@ def _run_h1_h3(
         batch_compliances.append(audit.rule_compliance)
         quarantine_rates.append(audit.q)
         soft_high_rates.append(config.soft_high_rate)
+        mix_ids.append(batch_id % len(_RATES))
         weighted_scores.append(audit.ncs)
         unweighted_scores.append(unweighted)
         delta_pr_auc.append(delta_pr)
@@ -292,6 +294,15 @@ def _run_h1_h3(
             degradation,
             (quarantine_rates, soft_high_rates),
         )
+        mix_dummies = pd.get_dummies(mix_ids, drop_first=True, dtype=float)
+        mix_controls = (quarantine_rates,) + tuple(
+            mix_dummies[col].tolist() for col in mix_dummies.columns
+        )
+        mix_rho, mix_p, mix_df = partial_spearman_multi_control(
+            weighted_scores,
+            degradation,
+            mix_controls,
+        )
         bootstrap_diff = bootstrap_partial_spearman_diff(
             weighted_scores,
             unweighted_scores,
@@ -314,6 +325,11 @@ def _run_h1_h3(
                 "rho": joint_rho,
                 "p_value": joint_p,
                 "df": joint_df,
+            },
+            "weighted_ncs_ctrl_q_and_mix": {
+                "rho": mix_rho,
+                "p_value": mix_p,
+                "df": mix_df,
             },
             "bootstrap_diff_ncs_minus_unweighted": bootstrap_diff,
         }

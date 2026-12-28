@@ -278,6 +278,11 @@
         "p_value": 5.38416820375863e-06,
         "rho": -0.7358918231573396
       },
+      "weighted_ncs_ctrl_q_and_mix": {
+        "df": 22,
+        "p_value": 0.5046398440610113,
+        "rho": -0.14312998260760215
+      },
       "weighted_ncs_ctrl_q_and_soft_high_rate": {
         "df": 26,
         "p_value": 0.4824942227528185,
@@ -302,6 +307,11 @@
       "weighted_ncs": {
         "p_value": 0.29879623887434464,
         "rho": -0.19977481385297366
+      },
+      "weighted_ncs_ctrl_q_and_mix": {
+        "df": 22,
+        "p_value": 0.7986280230273689,
+        "rho": 0.05497207430058944
       },
       "weighted_ncs_ctrl_q_and_soft_high_rate": {
         "df": 26,
