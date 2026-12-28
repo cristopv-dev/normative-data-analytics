@@ -437,10 +437,11 @@ matched in this experiment. Paired \(t\)-tests across the 10 seeds show no
 significant difference between C and B for HistGradientBoosting (PR-AUC
 \(p=0.26\), ROC-AUC \(p=0.15\), F1 \(p=0.41\)), and B versus A shows no
 significant drop in PR-AUC (\(p=0.19\); ROC-AUC and F1 both \(p<0.001\)).
-Thus H2 is not supported on this benchmark. For HistGradientBoosting, the 95\%
+For HistGradientBoosting, the 95\%
 CI of the paired C\(-\)B difference in F1 is \([-0.0075, 0.0033]\), compared
 with a B\(-\)A loss of \(0.0154\). The B\(-\)A drop in PR-AUC was not
 significant, so recovery cannot be meaningfully assessed on that metric.
+Thus H2 is not supported on this benchmark.
 
 \begin{table}[ht]
 \centering
@@ -479,7 +480,7 @@ C: Quarantine filtered
 The post-hoc comparison in Table~\ref{tab:families} shows a larger
 corruption-associated change for the scale-standardized logistic pipeline
 than for HistGradientBoosting. Nevertheless, for both families scenario C
-does not recover the scenario A performance lost in B. For LogisticRegression,
+does not recover the scenario A performance lost in B (in F1 and ROC-AUC). For LogisticRegression,
 C was significantly below B (paired \(t\)-tests: PR-AUC \(p<0.001\), ROC-AUC
 \(p=0.038\), F1 \(p=0.007\)). In the fixed corruption design,
 hard-rule quarantine removes roughly one tenth of the training records, but
@@ -591,14 +592,14 @@ and annotated rule-compliance redundancy matrix.}
 
 Quarantine is a removal mechanism, not a repair mechanism. In this experiment,
 scenario C excludes records failing hard rules but leaves soft violations and
-blind-spot corruption among survivors. Moreover, scenario C trains on 21,600
-records versus 24,000 in B, so the effect of filtering is confounded with the
-reduced sample size. This distinction explains why a
+blind-spot corruption among survivors. This distinction explains why a
 nonzero \(Q\) does not imply that the retained dataset is clean and why NCS
 adds information not represented by \(Q\) alone. Conversely, NCS is defined
 only relative to the selected rule catalog: corruption outside
 \(\mathcal{R}\) can remain unobserved, as demonstrated by the deliberate
-\texttt{BILL\_AMT4--6} perturbations.
+\texttt{BILL\_AMT4--6} perturbations. Moreover, scenario C trains on 21,600
+records versus 24,000 in B, so the effect of filtering is confounded with the
+reduced sample size.
 
 The empirical study uses one tabular dataset, one pre-corruption split, one
 fixed rule catalog, a specified synthetic corruption design, and a
