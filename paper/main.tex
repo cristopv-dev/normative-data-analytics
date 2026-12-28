@@ -20,43 +20,27 @@
 \maketitle
 
 \begin{abstract}
-We introduce Normative Data Analytics, a transversal audit operator
+We introduce Normative Data Analytics, an audit operator
 \(\Phi(X,\mathcal{R})\rightarrow(Q,\mathrm{NCS},\mathcal{V},\mathcal{A})\)
-that distinguishes batch-level schema rejection, record-level hard-rule
-quarantine, the weighted Normative Compliance Score (NCS), and a decoupled
-statistical alert channel. On the Taiwan Credit Default dataset
-(OpenML 42477; \(N=30{,}000\)),
-30 synthetic corruption batches show a significant partial Spearman
-association between NCS and clean-test \(\Delta F_1\), controlling for
-quarantine rate (\(\rho=-0.735892\), \(p=5.384\times10^{-6}\)), but not for
-\(\Delta\)PR-AUC (\(\rho=-0.199775\), \(p=0.298796\)). However, weighting shows
-no demonstrable advantage over the unweighted rule mean (95\% bootstrap CI for
-\(\rho_{\mathrm{NCS}}-\rho_{\mathrm{unweighted}}\): \([-0.081,0.045]\) for
-\(\Delta F_1\), \([-0.143,0.059]\) for \(\Delta\)PR-AUC), and controlling for
-the \texttt{soft\_high} corruption rate instead of \(Q\) reduces the
-\(\Delta F_1\) partial correlation to \(\rho=-0.323\) (\(p=0.087\));
-controlling for both \(Q\) and \texttt{soft\_high} simultaneously
-(\(\mathrm{df}=n-4\)), it is no longer significant (\(\rho=-0.138\),
-\(p=0.48\) for \(\Delta F_1\); \(\rho=0.114\), \(p=0.56\) for
-\(\Delta\)PR-AUC). The weighted compliance ranking is
-stable under 500 multiplicative weight perturbations of \(\pm25\%\) (median
-Spearman \(\rho=1.000000\), fifth percentile \(0.999555\)), but under a
-symmetric Dirichlet(\(\mathbf{1}_K\)) stress test (\(B=500\)) the fifth
-percentile drops to \(0.702\) (median \(0.975\), minimum \(0.510\)).
-In the 10-seed A/B/C experiment, quarantine filtering did not recover
-performance for HistGradientBoosting or the exploratory
-StandardScaler--LogisticRegression pipeline: scenario C was slightly below
-scenario B in the reported means. Across A/B/C, HistGradientBoosting
-PR-AUC/ROC-AUC/F1 means were
-(0.551020, 0.776940, 0.467846), (0.549197, 0.774083, 0.452443), and
-(0.547754, 0.772807, 0.450381); the corresponding exploratory
-LogisticRegression means were
-(0.493901, 0.707636, 0.355307), (0.473705, 0.696092, 0.240733), and
-(0.470897, 0.695675, 0.236487). This is consistent
-with quarantine acting only on hard violations while soft-rule failures and
-unmodeled blind spots remain among surviving records. The results motivate
-reporting \((Q,\mathrm{NCS})\) jointly rather than treating quarantine as a
-complete measure of data quality.
+that separates batch-level schema rejection, record-level hard-rule quarantine
+(\(Q\)), a weighted Normative Compliance Score (\(\mathrm{NCS}\)), traceable
+violations (\(\mathcal{V}\)), and a decoupled statistical alert channel
+(\(\mathcal{A}\)). On the Taiwan Credit Default dataset (OpenML 42477;
+\(N=30{,}000\)), 30 synthetic corruption batches yield a partial Spearman
+association between \(\mathrm{NCS}\) and clean-test \(\Delta F_1\) controlling
+for \(Q\) (\(\rho=-0.736\), \(p<0.001\)), but not for \(\Delta\)PR-AUC
+(\(\rho=-0.200\), \(p=0.299\)). However, weighting shows no demonstrable
+advantage over the unweighted rule mean (95\% bootstrap CI:
+\([-0.081,0.045]\) for \(\Delta F_1\), \([-0.143,0.059]\) for
+\(\Delta\)PR-AUC), and controlling for both \(Q\) and the \texttt{soft\_high}
+rate eliminates significance (\(\rho=-0.138\), \(p=0.482\) for \(\Delta F_1\);
+\(\rho=0.114\), \(p=0.562\) for \(\Delta\)PR-AUC). In the 10-seed A/B/C
+experiment, hard-rule quarantine failed to recover performance for either
+HistGradientBoosting or exploratory LogisticRegression, with scenario C
+slightly below B. Under \(\pm25\%\) weight perturbations, ranking stability is
+high (median \(\rho=1.000\), P5 \(1.000\)), but under symmetric
+Dirichlet(\(\mathbf{1}_K\)) weights the fifth percentile drops to \(0.702\)
+(median \(0.975\), minimum \(0.510\)), below the \(0.85\) reference threshold.
 \end{abstract}
 
 \section{Introduction and Positioning}
@@ -399,7 +383,18 @@ Outcome & Compliance statistic & \(\rho\) & \(p\)-value \\
 
 The negative \(\Delta F_1\) correlations indicate that lower compliance scores
 are associated with greater positive clean-minus-corrupt F1 loss after
-controlling for quarantine. Both reported \(\Delta F_1\) associations are
+controlling for quarantine. In H1, each batch (\(N=24{,}000\) training rows)
+is evaluated with HistGradientBoosting (\texttt{random\_state}=42) against the
+clean baseline (\texttt{random\_state}=42; PR-AUC \(=0.5557\)), which differs
+slightly from the 10-seed scenario A mean (\(0.5510\), seeds 0--9). The six
+(\texttt{soft\_high}, \texttt{soft\_low}, \texttt{blindspot}) mixes are
+\((0.00,0.00,0.10)\), \((0.05,0.15,0.00)\), \((0.10,0.05,0.10)\),
+\((0.15,0.00,0.15)\), \((0.20,0.20,0.00)\), and \((0.25,0.10,0.10)\). The
+direct correlation between \(\mathrm{NCS}\) and the unweighted mean is
+Spearman \(\rho=0.981\) (Pearson \(r=0.984\)). As an exploratory post-hoc
+check excluding the five batches with \(\mathrm{NCS}\ge 0.985\) (\(n=25\)),
+partial Spearman controlling for \(Q\) is \(\rho=-0.529\) (\(p=0.008\)) for
+\(\Delta F_1\) and \(\rho=-0.472\) (\(p=0.020\)) for \(\Delta\)PR-AUC. Both reported \(\Delta F_1\) associations are
 significant at the conventional 0.05 level. Neither \(\Delta\)PR-AUC
 association is significant. The weighted estimate is numerically more
 negative than its unweighted counterpart for both outcomes, but this
@@ -432,8 +427,10 @@ Table~\ref{tab:hgb} reports the HistGradientBoosting
 A/B/C results, with mean and sample standard deviation over ten seeds. In
 scenario B, \(Q=0.100000\pm0.000000\),
 \(Q_{Y=0}=0.100016\pm0.000689\), and
-\(Q_{Y=1}=0.099943\pm0.002426\). These class-stratified rates are closely
-matched in this experiment. Paired \(t\)-tests across the 10 seeds show no
+\(Q_{Y=1}=0.099943\pm0.002426\). These class-stratified rates in scenario B
+are hypothetical (scenario B does not filter records; they reflect the rows
+that quarantine would remove in C). The reported CIs reflect variation across
+seeds on a single train/test partition. Paired \(t\)-tests across the 10 seeds show no
 significant difference between C and B for HistGradientBoosting (PR-AUC
 \(p=0.26\), ROC-AUC \(p=0.15\), F1 \(p=0.41\)), and B versus A shows no
 significant drop in PR-AUC (\(p=0.19\); ROC-AUC and F1 both \(p<0.001\)).
@@ -540,7 +537,8 @@ families.}
 
 For \(B=500\) draws, we perturb each positive soft-rule weight
 multiplicatively by an independent \(\epsilon_k\sim\mathcal{U}(-0.25,0.25)\)
-and compare each perturbed NCS ranking with the base ranking. The saved
+and compare each perturbed NCS ranking of the 30 batches with the base
+ranking. The resulting
 summary is median \(\rho=1.000000\), fifth percentile
 \(\rho=0.999555\), minimum \(\rho=0.998665\), and mean
 \(\rho=0.999878\). The median and fifth percentile exceed the reference
@@ -575,7 +573,7 @@ Payment status & -0.012400 & -0.001823 & -0.013612 & 1.000000 \\
 
 The hard-rule compliance vectors are constant on the clean baseline, as is
 the delinquency-progression compliance vector; Pearson correlations involving
-those zero-variance vectors are undefined (\(\mathrm{NaN}\)) in the saved
+those zero-variance vectors are undefined (\(\mathrm{NaN}\)) in the computed
 matrix. Undefined correlations are retained rather than replaced with
 artificial zeros. The finite correlations provide no indication of strong
 pairwise redundancy among the listed soft rules on this baseline; this
@@ -629,8 +627,8 @@ analyses grouping \(\{0,4,5,6\}\) into \emph{other} (\(n=82\), 5 positives),
 DP is \(0.132\pm0.014\) (A), \(0.092\pm0.021\) (B), and \(0.093\pm0.015\) (C),
 with EO of \(0.341\pm0.094\) (A), \(0.302\pm0.105\) (B), and \(0.259\pm0.106\)
 (C). Restricting DP to the three large groups \(\{1,2,3\}\) yields
-\(0.063\pm0.003\) (A), \(0.057\pm0.002\) (B), and \(0.057\pm0.005\) (C)---all
-below \(0.10\). Thus, the grouped gap is driven by the small \emph{other} group
+\(0.063\pm0.003\) (A), \(0.057\pm0.002\) (B), and \(0.057\pm0.005\) (C),
+below the conventional \(0.10\) reference threshold. Thus, the grouped gap is driven by the small \emph{other} group
 and EO is inconclusive (each positive case shifts TPR by 20 percentage points).
 Differences in DP across A, B, and C are reported descriptively and do not
 imply fairness improvement.
@@ -647,7 +645,18 @@ protocol in \texttt{CASE\_STUDY\_01\_SPEC.md}), all six columns trigger
 \(0/30\) times. The
 threshold \(0.005\) is a heuristic choice and failed to detect the corruption
 injected into \texttt{PAY\_AMT1}; it is retained without post-hoc tuning and
-reported as a limitation.
+reported as a limitation. Across the 30 batches, the normalized Wasserstein
+drift detector (\texttt{LIMIT\_BAL}, \texttt{AGE}, \texttt{BILL\_AMT1},
+\texttt{PAY\_AMT1}) triggered \(25/30\) times on \texttt{PAY\_AMT1} (range
+\(0.000\)--\(1.851\), median \(0.805\)) and \(0/30\) on the other three columns.
+ECOD triggered \(0/30\) times (outlier rate range \(0.049\)--\(0.053\), median
+\(0.051\)); its clean-baseline rate of \(0.050\) is fixed by
+\texttt{contamination=0.05} and is not an empirical finding.
+
+Related work on automated ML data validation \citep{breck2019data} and
+empirical evaluations of data cleaning on downstream classification
+\citep{li2021cleanml} similarly emphasize separating schema/constraint checks
+from model-level impact.
 
 Future work should evaluate time-indexed restrictions and temporal drift,
 text and multimodal artifacts, modular rule catalogs representing changing

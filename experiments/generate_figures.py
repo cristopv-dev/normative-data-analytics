@@ -166,8 +166,9 @@ def _generate_h2_figure(family_results: pd.DataFrame) -> None:
         axis.set_xticks(x_positions, compare_labels)
         axis.set_xlim(-0.5, 1.5)
         axis.set_ylabel(label)
+        title_label = "PR-AUC" if metric == "pr_auc" else "F1"
         axis.set_title(
-            f"{metric.upper()}: paired difference vs Clean A (mean ± 95% CI)"
+            f"{title_label}: paired difference vs Clean A (mean ± 95% CI)"
         )
         axis.grid(axis="y", alpha=0.25)
 
@@ -182,11 +183,11 @@ def _generate_h2_figure(family_results: pd.DataFrame) -> None:
         handles,
         labels,
         loc="upper center",
-        bbox_to_anchor=(0.5, 0.89),
+        bbox_to_anchor=(0.5, 0.87),
         ncol=2,
         frameon=False,
     )
-    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.80))
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.82))
     _save_figure(fig, "fig2_h2_abc_comparison")
 
 
