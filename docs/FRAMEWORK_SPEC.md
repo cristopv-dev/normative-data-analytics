@@ -23,7 +23,7 @@ The result components are:
 
 Normative analytics operates continuously across ingestion, training, and decision lifecycles. It asks whether data and outputs comply with currently effective rules. It differs from descriptive, diagnostic, predictive, and prescriptive analytics, which extract patterns or recommendations from data. It also differs from classical normative decision theory, which prescribes rational choices under expected utility rather than empirically auditing conformity to explicit constraints.
 
-Declarative validators such as Pandera and Great Expectations primarily assert technical schema properties. This framework extends declarative validation by separating batch rejection, record-level quarantine, weighted conformity, and diagnostic statistical alerts, and by establishing an empirical relationship between $Q$, $NCS$, and downstream predictive degradation.
+Declarative validators such as Pandera and Great Expectations primarily assert technical schema properties. This framework extends declarative validation by separating batch rejection, record-level quarantine, weighted conformity, and diagnostic statistical alerts, and evaluates empirically how $Q$ and $NCS$ relate to downstream predictive degradation.
 
 ## 2. Formal Restriction Architecture
 

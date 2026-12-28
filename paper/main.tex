@@ -38,7 +38,7 @@ rate eliminates significance (\(\rho=-0.138\), \(p=0.482\) for \(\Delta F_1\);
 experiment, hard-rule quarantine failed to recover performance for either
 HistGradientBoosting or exploratory LogisticRegression, with scenario C
 slightly below B. Under \(\pm25\%\) weight perturbations, ranking stability is
-high (median \(\rho=1.000\), P5 \(1.000\)), but under symmetric
+high (median \(\rho=1.000\), P5 \(0.9996\)), but under symmetric
 Dirichlet(\(\mathbf{1}_K\)) weights the fifth percentile drops to \(0.702\)
 (median \(0.975\), minimum \(0.510\)), below the \(0.85\) reference threshold.
 \end{abstract}
@@ -373,10 +373,10 @@ degradation. The \(p\)-values use the specified \(t\) approximation with
 \toprule
 Outcome & Compliance statistic & \(\rho\) & \(p\)-value \\
 \midrule
-\(\Delta F_1\) & Weighted NCS & -0.735892 & 0.000005384 \\
-\(\Delta F_1\) & Unweighted mean & -0.729213 & 0.000007219 \\
-\(\Delta\)PR-AUC & Weighted NCS & -0.199775 & 0.298796239 \\
-\(\Delta\)PR-AUC & Unweighted mean & -0.166788 & 0.387173338 \\
+\(\Delta F_1\) & Weighted NCS & -0.735892 & \(<0.001\) \\
+\(\Delta F_1\) & Unweighted mean & -0.729213 & \(<0.001\) \\
+\(\Delta\)PR-AUC & Weighted NCS & -0.199775 & 0.299 \\
+\(\Delta\)PR-AUC & Unweighted mean & -0.166788 & 0.387 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -679,7 +679,11 @@ designed corruption mechanisms are needed to assess transportability.
 \section*{Reproducibility and artifacts}
 
 The rule catalog and case-study baseline are documented in
-\texttt{docs/CASE\_STUDY\_01\_SPEC.md}. Benchmark summaries are in
+\texttt{docs/CASE\_STUDY\_01\_SPEC.md}. All code, data artifacts, and figures
+are available at
+\url{https://github.com/cristopv-dev/normative-data-analytics}
+(tag \texttt{v1.0-preprint}; DOI \url{https://doi.org/10.5281/zenodo.25704908}).
+Benchmark summaries are in
 \texttt{data/processed/summary\_metrics.json}; per-batch and per-seed records,
 the post-hoc model-family comparison, and the redundancy matrix are stored
 alongside it. The clean test split is created before corruption. Statistical
