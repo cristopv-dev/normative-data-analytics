@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Normative Data Analytics: A Framework for Data Compliance, Quality Monitoring, and Auditability"
+type: software
+version: 1.0.0
+date-released: 2026-12-27
+authors:
+  - family-names: "Pulido Venegas"
+    given-names: "Cristóbal Jesús"
+    orcid: "https://orcid.org/0009-0007-5506-0763"
+repository-code: "https://github.com/cristopv-dev/normative-data-analytics"
+license: Apache-2.0
+abstract: >-
+  Normative Data Analytics evaluates structured data artifacts and model
+  outputs against schema, hard, and soft constraints, reporting quarantine,
+  weighted compliance, traceable violations, and decoupled statistical alerts.

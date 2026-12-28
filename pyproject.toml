@@ -1,0 +1,80 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "normative-data-analytics"
+version = "1.0.0"
+description = "Normative validation, auditing, and monitoring framework for data and model outputs"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "pyod",
+    "scikit-learn",
+]
+
+[dependency-groups]
+dev = [
+    "matplotlib",
+    "pandera",
+    "pandas-stubs",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "mypy",
+]
+
+[project.optional-dependencies]
+dev = [
+    "matplotlib",
+    "pandera",
+    "pandas-stubs",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "mypy",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/normative_analytics"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+markers = [
+    "integration: integration tests for interactions between project components",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = [
+    "src",
+    "tests",
+    "scripts",
+    "experiments/run_model_family_comparison.py",
+    "experiments/generate_figures.py",
+]
+exclude = ["^build/", "^dist/"]
+
+[[tool.mypy.overrides]]
+module = ["pyod.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.stats"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]
+ignore_missing_imports = true

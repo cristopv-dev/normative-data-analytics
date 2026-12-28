@@ -1,0 +1,579 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+
+\title{Normative Data Analytics: A Layered Framework for Compliance, Quarantine, and Statistical Audit}
+\author{Cristóbal Jesús Pulido Venegas%
+  \thanks{ORCID: \href{https://orcid.org/0009-0007-5506-0763}{https://orcid.org/0009-0007-5506-0763}.
+  This manuscript and its accompanying documentation are licensed under
+  \href{https://creativecommons.org/licenses/by-nc-nd/4.0/}{CC BY-NC-ND 4.0}.}}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We introduce Normative Data Analytics, a transversal audit operator
+\(\Phi(X,\mathcal{R})\rightarrow(Q,\mathrm{NCS},\mathcal{V},\mathcal{A})\)
+that distinguishes batch-level schema rejection, record-level hard-rule
+quarantine, the weighted Normative Compliance Score (NCS), and a decoupled
+statistical alert channel. On the Taiwan Credit Default dataset
+(OpenML 42477; \(N=30{,}000\)),
+30 preregistered corruption batches show a significant partial Spearman
+association between NCS and clean-test \(\Delta F_1\), controlling for
+quarantine rate (\(\rho=-0.735892\), \(p=5.384\times10^{-6}\)), but not for
+\(\Delta\)PR-AUC (\(\rho=-0.199775\), \(p=0.298796\)). The weighted compliance
+ranking is stable under 500 multiplicative weight perturbations of
+\(\pm25\%\) (median Spearman \(\rho=1.000000\), fifth percentile \(0.999555\)).
+In the 10-seed A/B/C experiment, quarantine filtering did not recover
+performance for HistGradientBoosting or the exploratory
+StandardScaler--LogisticRegression pipeline: scenario C was slightly below
+scenario B in the reported means. Across A/B/C, HistGradientBoosting
+PR-AUC/ROC-AUC/F1 means were
+(0.551020, 0.776940, 0.467846), (0.549197, 0.774083, 0.452443), and
+(0.547754, 0.772807, 0.450381); the corresponding exploratory
+LogisticRegression means were
+(0.493901, 0.707636, 0.355307), (0.473705, 0.696092, 0.240733), and
+(0.470897, 0.695675, 0.236487). This is consistent
+with quarantine acting only on hard violations while soft-rule failures and
+unmodeled blind spots remain among surviving records. The results motivate
+reporting \((Q,\mathrm{NCS})\) jointly rather than treating quarantine as a
+complete measure of data quality.
+\end{abstract}
+
+\section{Introduction and Positioning}
+
+Data validation is often treated as a collection of local assertions applied
+at ingestion. In operational machine learning, however, data artifacts,
+derived features, predictions, and decisions all pass through evolving
+pipelines. We frame normative analysis as a transversal audit layer over
+these artifacts: given an artifact \(X\) and an explicit restriction catalog
+\(\mathcal{R}\), the operator reports whether the batch is structurally
+admissible, which records violate non-negotiable invariants, how well
+surviving records comply with gradable rules, and which statistical deviations
+deserve review.
+
+The framework is distinct from the four classical analytics categories.
+Descriptive analytics summarizes observed data; diagnostic analytics seeks
+explanations; predictive analytics estimates future outcomes; and prescriptive
+analytics recommends actions. Normative Data Analytics instead audits
+conformity to declared constraints throughout the data and model lifecycle.
+It is also distinct from normative decision theory, which studies rational
+choice under preferences, uncertainty, or utility, rather than auditing
+empirical artifacts against operational rules.
+
+Declarative validation tools provide important foundations. Pandera offers
+runtime dataframe schema assertions \citep{bantilan2020pandera}; Great
+Expectations provides expectations and validation documentation
+\citep{great_expectations_software}; and Amazon Deequ automates large-scale
+data-quality verification \citep{schelter2018deequ}. Our contribution is
+complementary: a single result contract explicitly separates schema rejection,
+hard-rule quarantine, weighted soft compliance, traceable violations, and
+non-blocking statistical diagnostics. We further evaluate whether the paired
+report \((Q,\mathrm{NCS})\) is informative about predictive degradation, how
+stable the NCS ranking is to weight perturbations, and what quarantine alone
+does and does not achieve.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item A typed, deterministic audit operator with explicit behavior for
+  rejected, empty, and undefined cases.
+  \item A hierarchical restriction architecture separating
+  \(R_{\text{schema}}\), \(R_{\text{hard}}\), and \(R_{\text{soft}}\), with
+  an alert channel \(\mathcal{A}\) that cannot modify deterministic outcomes.
+  \item A pre-registered Taiwan credit case study with controlled hard,
+  soft, and out-of-catalog corruption, a clean hold-out split, and multi-seed
+  predictive and fairness reporting.
+  \item An empirical assessment of predictive association, quarantine-only
+  filtering, and sensitivity to soft-rule weights, including explicit
+  reporting of non-confirmatory findings.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Declarative data-quality validation}
+
+Declarative systems express data requirements as schema or expectation
+contracts and evaluate them over tables or pipelines. Pandera provides
+statistical and logical dataframe validation \citep{bantilan2020pandera}.
+Great Expectations frames validation checks as expectations and supports
+validation-oriented documentation \citep{great_expectations_software}. Deequ
+translates declarative data-quality constraints into scalable computations
+\citep{schelter2018deequ}. These systems establish the value of explicit
+contracts. The present framework emphasizes a separate operational
+decomposition: batch rejection for schema failure, record quarantine for hard
+invariants, continuous scores for soft constraints, and diagnostic alerts
+that remain outside the deterministic compliance result.
+
+\subsection{Forensic analytics and statistical diagnostics}
+
+Benford analysis is used in forensic accounting and auditing as a diagnostic
+for numerical distributions, not as a universal law for every variable
+\citep{nigrini2012benford}. Accordingly, our case study applies first-digit
+mean absolute deviation (MAD) only to payment-magnitude fields and does not
+convert a statistical deviation into a rule violation. Distribution drift is
+measured with a reference-normalized Wasserstein distance. Multivariate
+outlier alerts use ECOD, which estimates empirical cumulative distributions
+per feature \citep{li2022ecod}.
+
+\subsection{Algorithmic fairness}
+
+Fairness criteria are conditional audits, not deterministic data-quality
+rules. Demographic parity and equalized-odds-style comparisons can conflict
+when group base rates differ; their interpretation depends on the application
+and normative choices \citep{barocas2023fairness}. We report the two criteria
+separately and do not treat either as a substitute for the other.
+
+\section{Formal Framework}
+
+\subsection{Restriction hierarchy and operator}
+
+Let \(X\) be a structured data artifact and partition the restriction catalog:
+\[
+\mathcal{R}
+=R_{\text{schema}}\cup R_{\text{hard}}\cup R_{\text{soft}}.
+\]
+The evaluation operator is
+\[
+\Phi(X,\mathcal{R})
+\longrightarrow
+(Q,\mathrm{NCS},\mathcal{V},\mathcal{A}).
+\]
+Here, \(Q\) is the fraction of input records quarantined,
+\(\mathrm{NCS}\) is the weighted compliance score on surviving records,
+\(\mathcal{V}\) is a traceable collection of deterministic violations, and
+\(\mathcal{A}\) contains non-blocking statistical alerts.
+
+\begin{table}[ht]
+\centering
+\caption{Restriction tiers and their operational effects.}
+\label{tab:tiers}
+\begin{tabular}{llll}
+\toprule
+Tier & Evaluation unit & Rule character & Effect \\
+\midrule
+\(R_{\text{schema}}\) & Batch & Required structure and types & Reject batch \\
+\(R_{\text{hard}}\) & Record & Non-negotiable invariants & Quarantine record \\
+\(R_{\text{soft}}\) & Surviving record & Weighted, gradable rules & Reduce NCS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+If any schema rule fails, evaluation stops: the batch is rejected,
+\(\mathcal{V}\) records schema failures, and \(Q\) and NCS are undefined. If
+schema validation passes for a batch of \(N>0\) rows, each record \(i\) gets
+\[
+q_i=
+\begin{cases}
+1,&\text{if at least one hard rule fails on record }i,\\
+0,&\text{otherwise,}
+\end{cases}
+\qquad
+Q=\frac{1}{N}\sum_{i=1}^{N}q_i.
+\]
+The surviving index set is
+\[
+U=\{i\in\{1,\ldots,N\}:q_i=0\}.
+\]
+
+\subsection{Applicability and weighted compliance}
+
+For soft rule \(k\), let \(a_{i,k}\in\{0,1\}\) denote applicability and
+\(c_{i,k}\in\{0,1\}\) denote compliance. Applicability is evaluated on
+survivors \(i\in U\). The applicable rule set and per-rule compliance are
+\[
+K_{\mathrm{app}}
+=\left\{k:\sum_{i\in U}a_{i,k}>0\right\},
+\qquad
+p_k=
+\frac{\sum_{i\in U}a_{i,k}c_{i,k}}
+{\sum_{i\in U}a_{i,k}}.
+\]
+For expert weights \(w_k>0\), the score is
+\[
+\mathrm{NCS}
+=\frac{\sum_{k\in K_{\mathrm{app}}}w_kp_k}
+{\sum_{k\in K_{\mathrm{app}}}w_k}.
+\]
+The unweighted comparator is
+\[
+P_{\mathrm{unweighted}}
+=\frac{1}{|K_{\mathrm{app}}|}
+\sum_{k\in K_{\mathrm{app}}}p_k.
+\]
+
+Undefined scores are represented as \(\mathrm{NaN}\), never as \(0.0\). NCS
+is undefined for a rejected batch, an empty batch, \(U=\emptyset\), or an
+empty \(K_{\mathrm{app}}\). For an empty accepted batch, \(Q\) is also
+undefined and \(\mathcal{A}\) is empty. This convention distinguishes
+absence of an evaluable score from zero compliance.
+
+\subsection{Deterministic violations and statistical alerts}
+
+\(\mathcal{V}\) records schema and row-level hard-rule violations with their
+rule identifiers and row locations. A statistical deviation is not itself a
+deterministic violation. The alert channel \(\mathcal{A}\) is evaluated on
+surviving records only, is not run after schema rejection or when no records
+survive, and does not alter \(Q\), NCS, or \(\mathcal{V}\).
+
+The case-study alert suite contains three detectors:
+\begin{enumerate}
+  \item Nigrini first-significant-digit MAD on \texttt{PAY\_AMT1} through
+  \texttt{PAY\_AMT6}. Credit limits are excluded because they are assigned in
+  discrete tiers; billed balances are excluded because they may be negative
+  credit balances. Even payment amounts are treated as candidates for
+  diagnostic comparison, not as variables guaranteed to obey Benford's law.
+  \item Wasserstein distance normalized by the clean-reference
+  \(\mathrm{IQR}_{\mathrm{ref}}\):
+  \[
+  d_{\mathrm{norm}}=
+  \frac{W_1(X_{\mathrm{ref}},X_{\mathrm{current}})}
+  {\mathrm{IQR}_{\mathrm{ref}}}.
+  \]
+  If the reference IQR is zero, the implementation falls back to the
+  reference standard deviation; a constant or empty reference yields an
+  undefined distance.
+  \item ECOD multivariate outlier review on credit limit, age, adjacent billed
+  balances, and adjacent payment amounts \citep{li2022ecod}.
+\end{enumerate}
+
+\subsection{Conditional fairness audit}
+
+For protected groups \(g\), demographic parity is measured as the range of
+positive-prediction rates:
+\[
+\Delta_{\mathrm{DP}}
+=\max_g\Pr(\widehat{Y}=1\mid G=g)
+-\min_g\Pr(\widehat{Y}=1\mid G=g).
+\]
+Equalized odds is evaluated only when true labels are available. In our
+implementation it is the larger of the across-group TPR and FPR ranges:
+\[
+\Delta_{\mathrm{EO}}
+=\max\left\{
+\max_g\mathrm{TPR}_g-\min_g\mathrm{TPR}_g,\,
+\max_g\mathrm{FPR}_g-\min_g\mathrm{FPR}_g
+\right\}.
+\]
+These are separate, post-hoc diagnostics. The case study audits predictions
+by \texttt{SEX}; \texttt{EDUCATION} was also preregistered as a protected
+grouping attribute. The fairness metrics do not modify the normative score.
+
+\section{Experimental Protocol and Pre-Registered Safeguards}
+
+\subsection{Data and split}
+
+We use the Taiwan default-of-credit-card-clients dataset retrieved from
+OpenML dataset 42477, containing \(N=30{,}000\) records
+\citep{openml42477,yeh2009default}. The loader normalizes the 23 predictors
+to their canonical UCI names, casts predictors to numeric values, and validates
+the binary \texttt{DEFAULT} target. Before any corruption, it creates a
+stratified 80/20 split with random state 42: 24,000 training records and 6,000
+held-out test records. The training partition has 18,691 non-default and
+5,309 default records; the test partition has 4,673 and 1,327, respectively.
+The clean test set is never corrupted and is not used to fit alert references.
+
+The original UCI nomenclature contains no \texttt{PAY\_1}: \texttt{PAY\_0}
+denotes September 2005 repayment status and \texttt{PAY\_2} denotes August
+2005, consecutive monthly observations \citep{yeh2009default}. We preserve
+these names rather than shifting temporal indices.
+
+\subsection{Frozen rule catalog}
+
+The rules and expert weights were fixed before implementing corruption. The
+schema tier requires all 23 predictors and numeric dtypes; the target column
+\texttt{DEFAULT} is excluded so the same ruleset can audit inference features
+without labels. Additional columns are permitted.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Pre-registered Taiwan credit rule catalog.}
+\label{tab:rules}
+\begin{tabular}{@{}p{0.29\linewidth}p{0.59\linewidth}p{0.09\linewidth}@{}}
+\toprule
+Rule & Condition & Weight \\
+\midrule
+\texttt{schema\_required\_columns} & All 23 predictors are present & --- \\
+\texttt{schema\_numeric\_dtypes} & All predictors have numeric dtypes & --- \\
+\texttt{hard\_positive\_limit\_bal} & Non-null \texttt{LIMIT\_BAL}>0 & veto \\
+\texttt{hard\_adult\_age} & Non-null \(18\leq\texttt{AGE}\leq120\) & veto \\
+\texttt{hard\_non\_negative\_payments} & All \texttt{PAY\_AMT1..6} are non-null and \(\geq0\) & veto \\
+\texttt{hard\_valid\_sex\_domain} & Non-null \texttt{SEX}\(\in\{1,2\}\) & veto \\
+\texttt{soft\_documented\_education} & \texttt{EDUCATION}\(\in\{1,2,3,4\}\); applies to all & 1.0 \\
+\texttt{soft\_documented\_marriage} & \texttt{MARRIAGE}\(\in\{1,2,3\}\); applies to all & 1.0 \\
+\texttt{soft\_utilization\_ceiling} & If \texttt{LIMIT\_BAL}>0, \texttt{BILL\_AMT1}\(\leq1.5\,\texttt{LIMIT\_BAL}\) & 2.5 \\
+\texttt{soft\_payment\_status\_consistency} & If \texttt{BILL\_AMT2}>0, \((\texttt{PAY\_0}\leq0)\lor(\texttt{PAY\_AMT1}<\texttt{BILL\_AMT2})\) & 3.0 \\
+\texttt{soft\_delinquency\_progression} & If \texttt{PAY\_2}\(\geq1\), \texttt{PAY\_0}\(\leq\texttt{PAY\_2}+1\) & 3.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rule catalog defines the operational scope of the audit; it is not claimed
+to encode every possible data defect. The clean training baseline has
+\(Q=0.0\) and NCS \(=0.9890764935790061\). The six \texttt{PAY\_AMT} columns
+are the only first-digit MAD inputs. Drift reference data and ECOD are fitted
+only on the clean training partition.
+
+\subsection{Corruption design and hypotheses}
+
+Thirty training batches combine hard-rule corruption rates from 0 to 0.20
+with varied high-weight soft, low-weight soft, and unmodeled corruption
+rates. Hard corruption changes credit limit, age, or payment values to violate
+veto rules. High-weight soft perturbations target status/payment consistency
+and delinquency progression; low-weight perturbations alter education or
+marriage catalog codes. Unmodeled blind spots invert signs and permute
+\texttt{BILL\_AMT4--6}, which are outside the frozen deterministic rules.
+Each batch has a recorded seed; model training for the batch comparison uses
+random state 42.
+
+The A/B/C experiment uses ten paired seeds and a fixed corruption
+configuration \((0.10,0.15,0.10,0.10)\) for hard, high-weight soft,
+low-weight soft, and blind-spot rates. Scenario A trains on clean data;
+scenario B trains on corrupted data without filtering; scenario C trains on
+the surviving records after hard-rule quarantine. Every model is evaluated
+on the same clean test partition. We report PR-AUC (average precision),
+ROC-AUC, and F1 at a 0.5 threshold. Quarantine is also reported separately
+for \(Y=0\) and \(Y=1\).
+
+The pre-registered safeguards are: freeze rules and weights before
+corruption; split before corruption; use Pandera only as a development-test
+oracle; include corruption outside the rule catalog; and report stratified
+quarantine over ten seeds. LogisticRegression is an additional exploratory,
+post-hoc family comparison and does not replace the pre-registered
+HistGradientBoosting results.
+
+\section{Results and Discussion}
+
+\subsection{H1: association with predictive degradation}
+
+For each of 30 batches, degradation is
+\(\Delta m=m_{\mathrm{clean}}-m_{\mathrm{corrupt}}\), so positive values
+indicate a larger performance drop. We compute partial Spearman correlations
+controlling for \(Q\), ranking NCS or \(P_{\mathrm{unweighted}}\) against
+degradation. The \(p\)-values use the specified \(t\) approximation with
+\(n-3\) degrees of freedom.
+
+\begin{table}[ht]
+\centering
+\caption{Partial Spearman correlations over 30 batches, controlling for \(Q\).}
+\label{tab:h1}
+\begin{tabular}{llrr}
+\toprule
+Outcome & Compliance statistic & \(\rho\) & \(p\)-value \\
+\midrule
+\(\Delta F_1\) & Weighted NCS & -0.735892 & 0.000005384 \\
+\(\Delta F_1\) & Unweighted mean & -0.729213 & 0.000007219 \\
+\(\Delta\)PR-AUC & Weighted NCS & -0.199775 & 0.298796239 \\
+\(\Delta\)PR-AUC & Unweighted mean & -0.166788 & 0.387173338 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The negative \(\Delta F_1\) correlations indicate that lower compliance scores
+are associated with greater positive clean-minus-corrupt F1 loss after
+controlling for quarantine. Both reported \(\Delta F_1\) associations are
+significant at the conventional 0.05 level. Neither \(\Delta\)PR-AUC
+association is significant. The weighted estimate is numerically more
+negative than its unweighted counterpart for both outcomes, but this
+comparison is descriptive; we did not perform a direct test of the
+difference between dependent correlations. Thus H1 receives outcome-specific
+support for F1, not a blanket confirmation across both metrics.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_h1_ncs_vs_degradation.pdf}
+\caption{NCS against clean-minus-corrupt degradation over 30 batches. Point
+color encodes \(Q\); the partial correlations control for \(Q\). Positive
+\(\Delta\) denotes a larger performance drop.}
+\label{fig:h1}
+\end{figure}
+
+\subsection{H2: quarantine filtering and model-family comparison}
+
+Table~\ref{tab:hgb} reports the preregistered HistGradientBoosting
+A/B/C results, with mean and sample standard deviation over ten seeds. In
+scenario B, \(Q=0.100000\pm0.000000\),
+\(Q_{Y=0}=0.100016\pm0.000689\), and
+\(Q_{Y=1}=0.099943\pm0.002426\). These class-stratified rates are closely
+matched in this experiment.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Pre-registered HistGradientBoosting results (mean \(\pm\) sample SD, \(n=10\)).}
+\label{tab:hgb}
+\begin{tabular}{lrrrrr}
+\toprule
+Scenario & PR-AUC & ROC-AUC & F1 & \(Q_{Y=0}\) & \(Q_{Y=1}\) \\
+\midrule
+A: Clean
+& 0.551020 \(\pm\) 0.002378
+& 0.776940 \(\pm\) 0.000985
+& 0.467846 \(\pm\) 0.004624
+& 0.000000 \(\pm\) 0.000000
+& 0.000000 \(\pm\) 0.000000 \\
+B: Corrupted
+& 0.549197 \(\pm\) 0.002512
+& 0.774083 \(\pm\) 0.001342
+& 0.452443 \(\pm\) 0.004411
+& 0.100016 \(\pm\) 0.000689
+& 0.099943 \(\pm\) 0.002426 \\
+C: Quarantine filtered
+& 0.547754 \(\pm\) 0.003418
+& 0.772807 \(\pm\) 0.002634
+& 0.450381 \(\pm\) 0.005499
+& 0.100016 \(\pm\) 0.000689
+& 0.099943 \(\pm\) 0.002426 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The post-hoc comparison in Table~\ref{tab:families} shows a larger
+corruption-associated change for the scale-standardized logistic pipeline
+than for HistGradientBoosting. Nevertheless, for both families scenario C
+does not recover the scenario B metrics. In the fixed corruption design,
+hard-rule quarantine removes roughly one tenth of the training records, but
+does not repair surviving records that violate soft rules or have
+out-of-catalog defects. Filtering is therefore not a substitute for
+remediation, revalidation, or additional rule coverage. The observed lack of
+recovery is compatible with the intended scope of \(R_{\text{hard}}\); it
+does not establish that quarantine is generally ineffective.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Exploratory post-hoc model-family comparison (mean \(\pm\) sample SD, \(n=10\)).}
+\label{tab:families}
+\begin{tabular}{llrrr}
+\toprule
+Model & Scenario & PR-AUC & ROC-AUC & F1 \\
+\midrule
+HistGradientBoosting & A: Clean
+& 0.551020 \(\pm\) 0.002378 & 0.776940 \(\pm\) 0.000985 & 0.467846 \(\pm\) 0.004624 \\
+HistGradientBoosting & B: Corrupted
+& 0.549197 \(\pm\) 0.002512 & 0.774083 \(\pm\) 0.001342 & 0.452443 \(\pm\) 0.004411 \\
+HistGradientBoosting & C: Filtered
+& 0.547754 \(\pm\) 0.003418 & 0.772807 \(\pm\) 0.002634 & 0.450381 \(\pm\) 0.005499 \\
+\addlinespace
+LogisticRegression & A: Clean
+& 0.493901 \(\pm\) 0.000000 & 0.707636 \(\pm\) 0.000000 & 0.355307 \(\pm\) 0.000000 \\
+LogisticRegression & B: Corrupted
+& 0.473705 \(\pm\) 0.001240 & 0.696092 \(\pm\) 0.000757 & 0.240733 \(\pm\) 0.005524 \\
+LogisticRegression & C: Filtered
+& 0.470897 \(\pm\) 0.002021 & 0.695675 \(\pm\) 0.001124 & 0.236487 \(\pm\) 0.002772 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fairness audits are reported as group disparity magnitudes, not as
+pass/fail guarantees. For HistGradientBoosting on the clean test set, the
+mean demographic-parity differences in A/B/C were
+0.012523 \(\pm\) 0.002931, 0.011326 \(\pm\) 0.003601, and
+0.012867 \(\pm\) 0.004840. The corresponding equalized-odds differences were
+0.018382 \(\pm\) 0.004004, 0.013574 \(\pm\) 0.004105, and
+0.015265 \(\pm\) 0.003783. These values are reported separately and are not
+combined into NCS or used to select a scenario.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_h2_abc_comparison.pdf}
+\caption{Mean and sample standard deviation of PR-AUC and F1 across ten
+paired seeds for the two model families.}
+\label{fig:h2}
+\end{figure}
+
+\subsection{H3: ranking stability and redundancy}
+
+For \(B=500\) draws, we perturb each positive soft-rule weight
+multiplicatively by an independent \(\epsilon_k\sim\mathcal{U}(-0.25,0.25)\)
+and compare each perturbed NCS ranking with the base ranking. The saved
+summary is median \(\rho=1.000000\), fifth percentile
+\(\rho=0.999555\), minimum \(\rho=0.998665\), and mean
+\(\rho=0.999878\). The median and fifth percentile exceed the preregistered
+stability threshold of 0.85.
+
+The redundancy matrix is computed as pairwise Pearson correlation between
+binary compliance vectors on the clean training partition. The four
+nonconstant applicable soft-rule vectors have the following correlations:
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Finite entries from the saved rule-redundancy matrix.}
+\label{tab:redundancy}
+\begin{tabular}{lrrrr}
+\toprule
+ & Education & Marriage & Utilization & Payment status \\
+\midrule
+Education & 1.000000 & -0.004890 & 0.028630 & -0.012400 \\
+Marriage & -0.004890 & 1.000000 & -0.003244 & -0.001823 \\
+Utilization & 0.028630 & -0.003244 & 1.000000 & -0.013612 \\
+Payment status & -0.012400 & -0.001823 & -0.013612 & 1.000000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The hard-rule compliance vectors are constant on the clean baseline, as is
+the delinquency-progression compliance vector; Pearson correlations involving
+those zero-variance vectors are undefined (\(\mathrm{NaN}\)) in the saved
+matrix. Undefined correlations are retained rather than replaced with
+artificial zeros. The finite correlations provide no indication of strong
+pairwise redundancy among the listed soft rules on this baseline; this
+baseline-specific observation is not a general independence claim.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_h3_monte_carlo_stability.pdf}
+\caption{Monte Carlo distribution of perturbed-weight Spearman correlations
+and annotated rule-compliance redundancy matrix.}
+\label{fig:h3}
+\end{figure}
+
+\section{Limitations and Future Work}
+
+Quarantine is a removal mechanism, not a repair mechanism. In this experiment,
+scenario C excludes records failing hard rules but leaves soft violations and
+blind-spot corruption among survivors. This distinction explains why a
+nonzero \(Q\) does not imply that the retained dataset is clean and why NCS
+adds information not represented by \(Q\) alone. Conversely, NCS is defined
+only relative to the selected rule catalog: corruption outside
+\(\mathcal{R}\) can remain unobserved, as demonstrated by the deliberate
+\texttt{BILL\_AMT4--6} perturbations.
+
+The empirical study uses one tabular dataset, one pre-corruption split, one
+registered rule catalog, a specified synthetic corruption design, and a
+limited number of model families. The 30-batch H1 analysis is not a
+population-level guarantee; the non-significant PR-AUC result and lack of
+quarantine recovery constrain the claims. The logistic comparison is
+exploratory. The fairness quantities are group disparity summaries for
+preregistered attributes, not causal estimates or normative determinations.
+Weights encode expert judgments and are not learned from outcomes.
+
+Future work should evaluate time-indexed restrictions and temporal drift,
+text and multimodal artifacts, modular rule catalogs representing changing
+regulatory policies, automated remediation followed by re-audit, and
+uncertainty-aware weight elicitation. Broader datasets and independently
+designed corruption mechanisms are needed to assess transportability.
+
+\section*{Reproducibility and artifacts}
+
+The frozen rule catalog and case-study baseline are documented in
+\texttt{docs/CASE\_STUDY\_01\_SPEC.md}. Benchmark summaries are in
+\texttt{data/processed/summary\_metrics.json}; per-batch and per-seed records,
+the post-hoc model-family comparison, and the redundancy matrix are stored
+alongside it. The clean test split is created before corruption. Statistical
+detectors are referenced only to clean training data.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

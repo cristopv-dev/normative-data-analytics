@@ -1,0 +1,2 @@
+"""Diagnostic statistical alert detectors."""
+

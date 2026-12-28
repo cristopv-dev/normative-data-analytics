@@ -1,0 +1,371 @@
+{
+  "clean_training_baseline": {
+    "alerts": [
+      {
+        "details": {
+          "column": "PAY_AMT1",
+          "conformity_band": "nonconformity",
+          "first_digit_counts": {
+            "1": 6571,
+            "2": 3927,
+            "3": 3007,
+            "4": 1540,
+            "5": 1666,
+            "6": 1112,
+            "7": 842,
+            "8": 688,
+            "9": 467
+          },
+          "n_valid": 19820
+        },
+        "detector_name": "nigrini_benford",
+        "is_triggered": true,
+        "metric_name": "PAY_AMT1_first_digit_mad",
+        "value": 0.01871060292875728
+      },
+      {
+        "details": {
+          "column": "PAY_AMT2",
+          "conformity_band": "nonconformity",
+          "first_digit_counts": {
+            "1": 6731,
+            "2": 3924,
+            "3": 2917,
+            "4": 1541,
+            "5": 1655,
+            "6": 1023,
+            "7": 820,
+            "8": 612,
+            "9": 453
+          },
+          "n_valid": 19676
+        },
+        "detector_name": "nigrini_benford",
+        "is_triggered": true,
+        "metric_name": "PAY_AMT2_first_digit_mad",
+        "value": 0.02058794033789553
+      },
+      {
+        "details": {
+          "column": "PAY_AMT3",
+          "conformity_band": "nonconformity",
+          "first_digit_counts": {
+            "1": 6411,
+            "2": 3601,
+            "3": 2769,
+            "4": 1448,
+            "5": 1804,
+            "6": 1115,
+            "7": 871,
+            "8": 674,
+            "9": 527
+          },
+          "n_valid": 19220
+        },
+        "detector_name": "nigrini_benford",
+        "is_triggered": true,
+        "metric_name": "PAY_AMT3_first_digit_mad",
+        "value": 0.01724527017737558
+      },
+      {
+        "details": {
+          "column": "PAY_AMT4",
+          "conformity_band": "acceptable",
+          "first_digit_counts": {
+            "1": 5778,
+            "2": 3342,
+            "3": 2780,
+            "4": 1568,
+            "5": 1918,
+            "6": 1178,
+            "7": 984,
+            "8": 691,
+            "9": 620
+          },
+          "n_valid": 18859
+        },
+        "detector_name": "nigrini_benford",
+        "is_triggered": false,
+        "metric_name": "PAY_AMT4_first_digit_mad",
+        "value": 0.011435406665061787
+      },
+      {
+        "details": {
+          "column": "PAY_AMT5",
+          "conformity_band": "marginally_acceptable",
+          "first_digit_counts": {
+            "1": 5665,
+            "2": 3378,
+            "3": 2750,
+            "4": 1520,
+            "5": 1936,
+            "6": 1130,
+            "7": 975,
+            "8": 688,
+            "9": 571
+          },
+          "n_valid": 18613
+        },
+        "detector_name": "nigrini_benford",
+        "is_triggered": false,
+        "metric_name": "PAY_AMT5_first_digit_mad",
+        "value": 0.012524780753334831
+      },
+      {
+        "details": {
+          "column": "PAY_AMT6",
+          "conformity_band": "marginally_acceptable",
+          "first_digit_counts": {
+            "1": 5417,
+            "2": 3333,
+            "3": 2714,
+            "4": 1534,
+            "5": 1925,
+            "6": 1115,
+            "7": 919,
+            "8": 698,
+            "9": 558
+          },
+          "n_valid": 18213
+        },
+        "detector_name": "nigrini_benford",
+        "is_triggered": false,
+        "metric_name": "PAY_AMT6_first_digit_mad",
+        "value": 0.012777352620003053
+      },
+      {
+        "details": {
+          "column": "LIMIT_BAL",
+          "n_current": 24000,
+          "n_reference": 24000,
+          "normalizer": "iqr"
+        },
+        "detector_name": "wasserstein_drift",
+        "is_triggered": false,
+        "metric_name": "LIMIT_BAL_normalized_wasserstein",
+        "value": 0.0
+      },
+      {
+        "details": {
+          "column": "AGE",
+          "n_current": 24000,
+          "n_reference": 24000,
+          "normalizer": "iqr"
+        },
+        "detector_name": "wasserstein_drift",
+        "is_triggered": false,
+        "metric_name": "AGE_normalized_wasserstein",
+        "value": 0.0
+      },
+      {
+        "details": {
+          "column": "BILL_AMT1",
+          "n_current": 24000,
+          "n_reference": 24000,
+          "normalizer": "iqr"
+        },
+        "detector_name": "wasserstein_drift",
+        "is_triggered": false,
+        "metric_name": "BILL_AMT1_normalized_wasserstein",
+        "value": 0.0
+      },
+      {
+        "details": {
+          "column": "PAY_AMT1",
+          "n_current": 24000,
+          "n_reference": 24000,
+          "normalizer": "iqr"
+        },
+        "detector_name": "wasserstein_drift",
+        "is_triggered": false,
+        "metric_name": "PAY_AMT1_normalized_wasserstein",
+        "value": 0.0
+      },
+      {
+        "details": {
+          "n_outliers": 1200,
+          "n_samples": 24000
+        },
+        "detector_name": "ecod",
+        "is_triggered": false,
+        "metric_name": "outlier_rate",
+        "value": 0.05
+      }
+    ],
+    "ncs": 0.9890764935790061,
+    "predictive_metrics_on_clean_test": {
+      "f1": 0.46750727449078566,
+      "pr_auc": 0.5556794717405253,
+      "roc_auc": 0.7808563230448418
+    },
+    "q": 0.0,
+    "rule_compliance": {
+      "soft_delinquency_progression": 1.0,
+      "soft_documented_education": 0.9879583333333334,
+      "soft_documented_marriage": 0.9980416666666667,
+      "soft_payment_status_consistency": 0.9690582542341336,
+      "soft_utilization_ceiling": 0.9946666666666667
+    }
+  },
+  "dataset": {
+    "default_counts_test": {
+      "0": 4673,
+      "1": 1327
+    },
+    "default_counts_train": {
+      "0": 18691,
+      "1": 5309
+    },
+    "n_test": 6000,
+    "n_total": 30000,
+    "n_train": 24000,
+    "openml_id": 42477,
+    "random_state": 42,
+    "test_size": 0.2
+  },
+  "h1_partial_spearman": {
+    "delta_f1": {
+      "unweighted_compliance": {
+        "p_value": 7.218512330375504e-06,
+        "rho": -0.729212994691635
+      },
+      "weighted_ncs": {
+        "p_value": 5.38416820375863e-06,
+        "rho": -0.7358918231573396
+      }
+    },
+    "delta_pr_auc": {
+      "unweighted_compliance": {
+        "p_value": 0.3871733377785658,
+        "rho": -0.1667884216315845
+      },
+      "weighted_ncs": {
+        "p_value": 0.29879623887434464,
+        "rho": -0.19977481385297366
+      }
+    }
+  },
+  "h2_abc_mean_and_sample_std_over_10_seeds": {
+    "A_clean_baseline": {
+      "demographic_parity": {
+        "mean": 0.012523078090844252,
+        "std": 0.0029311114293834512
+      },
+      "equalized_odds": {
+        "mean": 0.018382010817059615,
+        "std": 0.004003823764721417
+      },
+      "f1": {
+        "mean": 0.46784615427287746,
+        "std": 0.004623781534078678
+      },
+      "pr_auc": {
+        "mean": 0.5510200993777553,
+        "std": 0.0023781677478823516
+      },
+      "q": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "q_y0": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "q_y1": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "roc_auc": {
+        "mean": 0.77694014469436,
+        "std": 0.000984718083925194
+      }
+    },
+    "B_corrupted_unfiltered": {
+      "demographic_parity": {
+        "mean": 0.01132581751634616,
+        "std": 0.003600850932766424
+      },
+      "equalized_odds": {
+        "mean": 0.013573726972562922,
+        "std": 0.004104837215429723
+      },
+      "f1": {
+        "mean": 0.45244342409898275,
+        "std": 0.004411471019807371
+      },
+      "pr_auc": {
+        "mean": 0.5491973596886413,
+        "std": 0.002512205543023655
+      },
+      "q": {
+        "mean": 0.1,
+        "std": 0.0
+      },
+      "q_y0": {
+        "mean": 0.10001605050559093,
+        "std": 0.0006889517822908606
+      },
+      "q_y1": {
+        "mean": 0.09994349218308532,
+        "std": 0.0024255411118475185
+      },
+      "roc_auc": {
+        "mean": 0.7740832027241745,
+        "std": 0.0013422917626017478
+      }
+    },
+    "C_quarantine_filtered": {
+      "demographic_parity": {
+        "mean": 0.012866779073766118,
+        "std": 0.004840378420298032
+      },
+      "equalized_odds": {
+        "mean": 0.015265224158540678,
+        "std": 0.003783411430240053
+      },
+      "f1": {
+        "mean": 0.45038092947685415,
+        "std": 0.005499087087589752
+      },
+      "pr_auc": {
+        "mean": 0.5477539531477853,
+        "std": 0.0034180851493442444
+      },
+      "q": {
+        "mean": 0.1,
+        "std": 0.0
+      },
+      "q_y0": {
+        "mean": 0.10001605050559093,
+        "std": 0.0006889517822908606
+      },
+      "q_y1": {
+        "mean": 0.09994349218308532,
+        "std": 0.0024255411118475185
+      },
+      "roc_auc": {
+        "mean": 0.7728065361612535,
+        "std": 0.002633993543156231
+      }
+    }
+  },
+  "h3_weight_sensitivity": {
+    "mean_rho": 0.99987808676307,
+    "median_rho": 1.0,
+    "min_rho": 0.9986651835372636,
+    "p05_rho": 0.9995550611790878
+  },
+  "protocol": {
+    "abc_corruption_config": {
+      "hard_rate": 0.1,
+      "soft_high_rate": 0.15,
+      "soft_low_rate": 0.1,
+      "unmodeled_blindspot_rate": 0.1
+    },
+    "detector_reference": "clean train_df only",
+    "f1_threshold": 0.5,
+    "pr_auc_implementation": "average precision score",
+    "predictive_degradation": "clean-test metric minus corrupted-model metric",
+    "test_partition_used_for_corruption": false
+  }
+}

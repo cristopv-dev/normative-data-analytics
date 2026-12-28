@@ -1,0 +1,10 @@
+,hard_positive_limit_bal,hard_adult_age,hard_non_negative_payments,hard_valid_sex_domain,soft_documented_education,soft_documented_marriage,soft_utilization_ceiling,soft_payment_status_consistency,soft_delinquency_progression
+hard_positive_limit_bal,,,,,,,,,
+hard_adult_age,,,,,,,,,
+hard_non_negative_payments,,,,,,,,,
+hard_valid_sex_domain,,,,,,,,,
+soft_documented_education,,,,,1.0,-0.004890383954379882,0.02863021255396915,-0.012399926685536628,
+soft_documented_marriage,,,,,-0.004890383954379882,1.0,-0.0032436168934574724,-0.0018225879630311378,
+soft_utilization_ceiling,,,,,0.02863021255396915,-0.0032436168934574724,1.0,-0.013612138811249206,
+soft_payment_status_consistency,,,,,-0.012399926685536628,-0.0018225879630311378,-0.013612138811249206,1.0,
+soft_delinquency_progression,,,,,,,,,
