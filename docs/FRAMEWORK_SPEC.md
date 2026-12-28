@@ -101,7 +101,7 @@ p_k=
 \in[0,1]
 $$
 
-Given expert-severity weights $w_k>0$, the score is:
+Given severity weights $w_k>0$, the score is:
 
 $$
 NCS=
@@ -167,7 +167,7 @@ When artifact $X$ contains model predictions $\hat Y$ segmented by protected att
 
 Every empirical validation of this framework must satisfy five controls:
 
-1. **A priori freezing:** Define $\mathcal R$ and $w_k$ under version control before implementing synthetic corruption generators.
+1. **Version-controlled specification:** Define $\mathcal R$ and $w_k$ under version control separately from synthetic corruption generators.
 2. **Pre-corruption partition:** Separate the clean test set $D_{\text{test}}$ before injecting failures.
 3. **Software verification oracle:** Use Pandera only in development tests to verify exact deterministic-rule execution.
 4. **Unmodeled blind-spot injection:** Include controlled failures outside $\mathcal R$ to measure coverage honestly.

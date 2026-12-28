@@ -7,6 +7,7 @@ import pandas as pd
 from normative_analytics.alerts.statistical import NigriniBenfordDetector
 from normative_analytics.benchmarks.taiwan_credit import (
     TAIWAN_CREDIT_FEATURES,
+    build_taiwan_credit_alert_detectors,
     build_taiwan_credit_ruleset,
 )
 from normative_analytics.engine import evaluate
@@ -67,3 +68,16 @@ def test_benford_relative_delta_mad_does_not_trigger_on_baseline() -> None:
 
     assert rel_alert.details["delta_mad"] == 0.0
     assert rel_alert.is_triggered is False
+
+
+def test_build_alert_detectors_use_relative_benford_opt_in() -> None:
+    df = _make_nullable_frame().astype(float)
+    detectors = build_taiwan_credit_alert_detectors(
+        df, use_relative_benford=True
+    )
+    benford = detectors[0]
+    assert isinstance(benford, NigriniBenfordDetector)
+    assert benford.baseline_mad is not None
+    assert set(benford.baseline_mad.keys()) == {
+        f"PAY_AMT{i}" for i in range(1, 7)
+    }

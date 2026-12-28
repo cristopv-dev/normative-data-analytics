@@ -264,7 +264,9 @@ class ECODOutlierDetector:
     def __call__(self, df: pd.DataFrame) -> list[StatisticalAlert]:
         """Return the outlier rate among rows complete across all ECOD features."""
         _validate_columns(self.feature_columns, df)
-        current = df.loc[:, self.feature_columns].dropna()
+        features = df.loc[:, self.feature_columns]
+        current = features.replace([np.inf, -np.inf], np.nan).dropna()
+        n_non_finite_dropped = int(len(features) - len(current))
         if current.empty:
             return [
                 StatisticalAlert(
@@ -272,7 +274,11 @@ class ECODOutlierDetector:
                     metric_name="outlier_rate",
                     value=float(np.nan),
                     is_triggered=False,
-                    details={"n_samples": 0, "n_outliers": 0},
+                    details={
+                        "n_samples": 0,
+                        "n_outliers": 0,
+                        "n_non_finite_dropped": n_non_finite_dropped,
+                    },
                 )
             ]
 
@@ -297,6 +303,7 @@ class ECODOutlierDetector:
                 details={
                     "n_samples": len(current),
                     "n_outliers": n_outliers,
+                    "n_non_finite_dropped": n_non_finite_dropped,
                 },
             )
         ]

@@ -1,6 +1,6 @@
 # Case Study 01: Taiwan Credit Default
 
-## 1. Specification a priori and data source
+## 1. Case study scope and data source
 
 This case study uses the Taiwan credit-card default dataset retrieved from
 OpenML dataset ID `42477`. The expected source population is $N=30{,}000$
@@ -57,7 +57,7 @@ August; they are consecutive monthly observations. `PAY_3` through `PAY_6`
 continue backward through earlier months. This naming is preserved exactly to
 avoid silently shifting temporal rules.
 
-## 3. Frozen normative rule catalog
+## 3. Normative rule catalog
 
 The schema rules require all 23 predictors and numeric dtypes for those
 predictors. `DEFAULT` is intentionally excluded from schema validation so the
@@ -83,7 +83,7 @@ including `DEFAULT` during baseline auditing, are permitted.
 ### 3.3 Soft rules $R_{\text{soft}}$
 
 Soft rules are evaluated on non-quarantined records only. Weights are fixed
-before corruption experiments and represent expert-severity priorities, not
+and represent author-assigned severity priorities, not
 empirically tuned parameters.
 
 | Rule | Applicability $a_{i,k}$ | Compliance $c_{i,k}$ | Weight | Severity rationale |
@@ -99,7 +99,7 @@ records that comply. `NCS` is the weighted mean of those $p_k$ values; the
 unweighted rule-level mean is retained separately as
 $P_{\text{unweighted}}$.
 
-## 4. Frozen statistical alert configuration
+## 4. Statistical alert configuration
 
 The clean training partition is the reference population for both
 `WassersteinDriftDetector` and `ECODOutlierDetector`.
@@ -119,7 +119,7 @@ strictly positive values. Benford results remain non-blocking diagnostics.
 
 ## 5. Conditional fairness audit attributes
 
-The protected/grouping attributes specified a priori for subsequent fairness
+The protected/grouping attributes selected for subsequent fairness
 auditing are `SEX` and `EDUCATION`. Demographic parity will use model
 predictions grouped by each attribute. Equalized odds will be computed
 post hoc only when true labels are available. No classifier is trained in this
@@ -129,7 +129,7 @@ baseline below.
 ## 6. Clean training baseline before corruption
 
 The following values were computed on the clean `train_df` from the fixed
-80/20 stratified split, using the frozen rules and alert configuration above.
+80/20 stratified split, using the rules and alert configuration above.
 No corruption generator or classifier was run.
 
 ### 6.1 Partition and normative results
@@ -170,8 +170,16 @@ No corruption generator or classifier was run.
 | `PAY_AMT1` normalized Wasserstein distance | 0.0 | No |
 | ECOD outlier rate | 0.05 | No |
 
+> **Note on Benford trigger mode:** The table above reflects the default fixed
+> Nigrini threshold (`MAD > 0.015`), under which `PAY_AMT1`--`3` trigger `Yes`
+> on the clean training data. The benchmark runner
+> (`experiments/run_taiwan_credit_benchmark.py`) opts into the exploratory
+> relative mode (`use_relative_benford=True`, `delta_mad > 0.005`), so
+> `data/processed/summary_metrics.json` records `is_triggered: false` for all
+> six columns on the same clean baseline (`delta_mad = 0.0` by construction).
+
 Wasserstein distances are zero because the evaluated training partition is
-also the reference distribution. ECOD's 5% in-sample rate reflects its frozen
+also the reference distribution. ECOD's 5% in-sample rate reflects its configured
 `contamination = 0.05` setting and must not be interpreted as evidence that
 5% of the clean training records are erroneous. All statistical alerts remain
 separate from deterministic violations, quarantine, and NCS.

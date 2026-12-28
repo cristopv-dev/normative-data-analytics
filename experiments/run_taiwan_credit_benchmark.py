@@ -1,4 +1,4 @@
-"""Run the pre-registered Taiwan credit normative analytics benchmark."""
+"""Run the Taiwan credit normative analytics benchmark."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from normative_analytics.metrics import (
     dirichlet_weight_sensitivity,
     monte_carlo_weight_sensitivity,
     partial_spearman_correlation,
+    partial_spearman_multi_control,
     rule_redundancy_matrix,
 )
 from normative_analytics.types import (
@@ -286,6 +287,11 @@ def _run_h1_h3(
             degradation,
             soft_high_rates,
         )
+        joint_rho, joint_p, joint_df = partial_spearman_multi_control(
+            weighted_scores,
+            degradation,
+            (quarantine_rates, soft_high_rates),
+        )
         bootstrap_diff = bootstrap_partial_spearman_diff(
             weighted_scores,
             unweighted_scores,
@@ -303,6 +309,11 @@ def _run_h1_h3(
             "weighted_ncs_ctrl_soft_high_rate": {
                 "rho": soft_ctrl_rho,
                 "p_value": soft_ctrl_p,
+            },
+            "weighted_ncs_ctrl_q_and_soft_high_rate": {
+                "rho": joint_rho,
+                "p_value": joint_p,
+                "df": joint_df,
             },
             "bootstrap_diff_ncs_minus_unweighted": bootstrap_diff,
         }
@@ -459,10 +470,13 @@ def _save_results(
 
 
 def main() -> None:
-    """Execute the full preregistered Taiwan credit benchmark."""
+    """Execute the full Taiwan credit benchmark."""
     train_df, test_df = load_taiwan_credit()
     ruleset = build_taiwan_credit_ruleset()
-    detectors = build_taiwan_credit_alert_detectors(reference_df=train_df)
+    detectors = build_taiwan_credit_alert_detectors(
+        reference_df=train_df,
+        use_relative_benford=True,
+    )
 
     clean_audit = evaluate(train_df, ruleset, detectors)
     if clean_audit.rejected or not np.isfinite(clean_audit.ncs):

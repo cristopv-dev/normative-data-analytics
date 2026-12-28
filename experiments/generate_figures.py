@@ -229,7 +229,7 @@ def _recompute_weight_correlations(
         rtol=0.0,
         atol=1e-12,
     ):
-        raise ValueError("Stored NCS values do not match the frozen base weights")
+        raise ValueError("Stored NCS values do not match the base weights")
 
     names = tuple(weights)
     base_weight_values = np.asarray(

@@ -42,9 +42,9 @@ $$
 
 | Hypothesis | Verdict | Key Evidence (Taiwan Credit, OpenML 42477, $N = 30{,}000$) |
 |---|---|---|
-| **H1:** NCS tracks degradation beyond $Q$ | **Partial / No weighting advantage** | Partial $\rho(\mathrm{NCS}, \Delta F_1 \mid Q) = -0.736$ ($p < 0.001$), but $\rho(\mathrm{NCS}, P_{\text{unweighted}}) = 0.981$ and the 95% bootstrap CI for $\rho_{\text{NCS}} - \rho_{\text{unweighted}}$ is $[-0.081, 0.045]$. Controlling for `soft_high_rate` drops partial $\rho$ to $-0.323$ ($p = 0.087$). |
+| **H1:** NCS predicts degradation better than unweighted mean | **Not supported (no weighting advantage)** | 95% bootstrap CI for $\rho_{\text{NCS}} - \rho_{\text{unweighted}}$: $[-0.081, 0.045]$ ($\Delta F_1$), $[-0.143, 0.059]$ ($\Delta$PR-AUC). Controlling for both $Q$ and `soft_high_rate`: $\rho = -0.138$ ($p = 0.48$) for $\Delta F_1$ and $\rho = 0.114$ ($p = 0.56$) for $\Delta$PR-AUC. |
 | **H2:** Hard quarantine recovers predictive performance | **Refuted** | Filtering $R_{\text{hard}}$ failures (Scenario C) did **not** recover above corrupted Scenario B in either `HistGradientBoosting` ($F_1$: $0.452 \to 0.450$) or `LogisticRegression` ($F_1$: $0.241 \to 0.236$). |
-| **H3:** Weighted NCS ranking is stable | **Confirmed locally, sensitive under Dirichlet** | Local $\pm 25\%$ perturbation: median $\rho = 1.000$, P5 $= 1.000$ ($0.9996$). Dirichlet($\mathbf{1}_K$) stress test: median $\rho = 0.975$, P5 $= 0.702$. |
+| **H3:** Weighted NCS ranking is stable | **Confirmed locally, sensitive under Dirichlet** | Local $\pm 25\%$ perturbation: median $\rho = 1.000$, P5 $= 0.9996$. Dirichlet($\mathbf{1}_K$) stress test: median $\rho = 0.975$, P5 $= 0.702$. |
 
 ## Quickstart
 
@@ -95,8 +95,10 @@ The case study uses OpenML dataset 42477 (30,000 records), split stratified 80/2
 | $\Delta F_1$ | Weighted NCS (ctrl $Q$) | -0.736 | <0.001 |
 | $\Delta F_1$ | Unweighted mean (ctrl $Q$) | -0.729 | <0.001 |
 | $\Delta F_1$ | Weighted NCS (ctrl `soft_high_rate`) | -0.323 | 0.087 |
+| $\Delta F_1$ | Weighted NCS (ctrl $Q$ and `soft_high_rate`, df=26) | -0.138 | 0.482 |
 | $\Delta$ PR-AUC | Weighted NCS (ctrl $Q$) | -0.200 | 0.299 |
 | $\Delta$ PR-AUC | Unweighted mean (ctrl $Q$) | -0.167 | 0.387 |
+| $\Delta$ PR-AUC | Weighted NCS (ctrl $Q$ and `soft_high_rate`, df=26) | 0.114 | 0.562 |
 
 ### H2: A/B/C Predictive Performance (10 Seeds, Mean ± SD)
 
@@ -113,7 +115,7 @@ The case study uses OpenML dataset 42477 (30,000 records), split stratified 80/2
 
 - **`EDUCATION` (original codes):** Across 10 seeds (HGB), `DP` is `0.149 ± 0.003` (A), `0.136 ± 0.003` (B), and `0.137 ± 0.004` (C); **`EO` is undefined (`null`)** because group `EDUCATION = 0` has $n = 2$ and $0$ actual positives ($Y = 1$) in `test_df`.
 - **`EDUCATION` (post-hoc / exploratory analyses, 10 seeds):** Grouping `{0, 4, 5, 6}` into `"other"` ($n = 82$, 5 positives) yields `DP` of `0.132 ± 0.014` (A), `0.092 ± 0.021` (B), and `0.093 ± 0.015` (C), and `EO` of `0.341 ± 0.094` (A), `0.302 ± 0.105` (B), and `0.259 ± 0.106` (C). Restricting `DP` to the three large groups `{1, 2, 3}` yields **`0.063 ± 0.003` (A)**, **`0.057 ± 0.002` (B)**, and **`0.057 ± 0.005` (C)** — all below `0.10`. Thus, the grouped gap is driven by `"other"`, and `EO` is **inconclusive** (each positive case shifts TPR by 20 percentage points). Differences in `DP` across A, B, and C are reported descriptively and do **not** imply fairness improvement.
-- **Benford relative calibration ($\Delta\mathrm{MAD}$):** Across the 30 batches, fixed `MAD > 0.015` triggers `29/30` on `PAY_AMT1` and `30/30` on `PAY_AMT2` and `PAY_AMT3` (`0/30` on `PAY_AMT4..6`). With `delta_mad > 0.005`, all six columns trigger **`0/30`**. The threshold `0.005` is a **heuristic** calibration choice and did **not** detect the corruption injected into `PAY_AMT1`; it is reported as a limitation and is not tuned post-hoc.
+- **Benford (both criteria, 30 batches):** Fixed `MAD > 0.015` (default protocol) triggers `29/30` on `PAY_AMT1` and `30/30` on `PAY_AMT2` and `PAY_AMT3` (`0/30` on `PAY_AMT4..6`). The **exploratory** opt-in relative calibration `delta_mad > 0.005` triggers **`0/30`** on all six columns. The threshold `0.005` is a **heuristic** choice and did **not** detect the corruption injected into `PAY_AMT1`; it is reported as a limitation and is not tuned post-hoc.
 
 ## Figures
 
@@ -134,6 +136,7 @@ uv sync --extra dev
 uv run pytest -m "not integration"
 uv run python experiments/run_taiwan_credit_benchmark.py
 uv run python experiments/run_model_family_comparison.py
+uv run python experiments/run_education_sensitivity.py
 uv run python experiments/generate_figures.py
 ```
 

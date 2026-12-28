@@ -195,6 +195,7 @@
       },
       {
         "details": {
+          "n_non_finite_dropped": 0,
           "n_outliers": 1200,
           "n_samples": 24000
         },
@@ -236,6 +237,32 @@
     "test_size": 0.2
   },
   "h1_partial_spearman": {
+    "benford_trigger_counts_30_batches": {
+      "PAY_AMT1": {
+        "triggered_abs_mad_gt_0015": 29,
+        "triggered_delta_mad_gt_0005": 0
+      },
+      "PAY_AMT2": {
+        "triggered_abs_mad_gt_0015": 30,
+        "triggered_delta_mad_gt_0005": 0
+      },
+      "PAY_AMT3": {
+        "triggered_abs_mad_gt_0015": 30,
+        "triggered_delta_mad_gt_0005": 0
+      },
+      "PAY_AMT4": {
+        "triggered_abs_mad_gt_0015": 0,
+        "triggered_delta_mad_gt_0005": 0
+      },
+      "PAY_AMT5": {
+        "triggered_abs_mad_gt_0015": 0,
+        "triggered_delta_mad_gt_0005": 0
+      },
+      "PAY_AMT6": {
+        "triggered_abs_mad_gt_0015": 0,
+        "triggered_delta_mad_gt_0005": 0
+      }
+    },
     "delta_f1": {
       "bootstrap_diff_ncs_minus_unweighted": {
         "ci_high": 0.0451849025669286,
@@ -250,6 +277,11 @@
       "weighted_ncs": {
         "p_value": 5.38416820375863e-06,
         "rho": -0.7358918231573396
+      },
+      "weighted_ncs_ctrl_q_and_soft_high_rate": {
+        "df": 26,
+        "p_value": 0.4824942227528185,
+        "rho": -0.1383903259760462
       },
       "weighted_ncs_ctrl_soft_high_rate": {
         "p_value": 0.08692765858367336,
@@ -270,6 +302,11 @@
       "weighted_ncs": {
         "p_value": 0.29879623887434464,
         "rho": -0.19977481385297366
+      },
+      "weighted_ncs_ctrl_q_and_soft_high_rate": {
+        "df": 26,
+        "p_value": 0.561925785474324,
+        "rho": 0.11446395979665347
       },
       "weighted_ncs_ctrl_soft_high_rate": {
         "p_value": 0.5397703285041274,

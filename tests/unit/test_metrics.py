@@ -10,6 +10,7 @@ from normative_analytics.metrics import (
     compute_unweighted_compliance,
     monte_carlo_weight_sensitivity,
     partial_spearman_correlation,
+    partial_spearman_multi_control,
     rule_redundancy_matrix,
 )
 from normative_analytics.types import HardRule, RuleSet, SchemaRule, SoftRule
@@ -230,3 +231,16 @@ def test_rule_redundancy_matrix_coerces_nullable_boolean_masks_with_na() -> None
     )
 
     assert matrix.loc["first", "second"] == pytest.approx(1.0)
+
+
+def test_partial_spearman_multi_control_returns_expected_df() -> None:
+    x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    y = [2.0, 1.0, 4.0, 3.0, 6.0, 5.0, 8.0, 7.0]
+    c1 = [1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0]
+    c2 = [4.0, 3.0, 2.0, 1.0, 4.0, 3.0, 2.0, 1.0]
+
+    rho, p_value, df = partial_spearman_multi_control(x, y, (c1, c2))
+
+    assert df == len(x) - 4
+    assert -1.0 <= rho <= 1.0
+    assert 0.0 <= p_value <= 1.0

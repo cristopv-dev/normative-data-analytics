@@ -302,3 +302,29 @@ def test_fairness_auditor_rejects_misaligned_or_nonbinary_inputs() -> None:
             pd.Series([0, 2]),
             pd.Series(["a", "b"]),
         )
+
+
+def test_ecod_handles_infinite_values_without_raising() -> None:
+    reference = pd.DataFrame(
+        {
+            "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+            "y": [2.0, 4.0, 5.0, 4.0, 5.0, 7.0],
+        }
+    )
+    detector = ECODOutlierDetector(
+        reference_df=reference,
+        feature_columns=("x", "y"),
+    )
+    current = pd.DataFrame(
+        {
+            "x": [1.5, np.inf, 3.5],
+            "y": [2.5, 4.0, -np.inf],
+        }
+    )
+
+    alerts = detector(current)
+
+    assert len(alerts) == 1
+    assert alerts[0].details["n_samples"] == 1
+    assert alerts[0].details["n_non_finite_dropped"] == 2
+    assert np.isfinite(alerts[0].value)

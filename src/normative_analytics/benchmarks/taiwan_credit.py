@@ -1,4 +1,4 @@
-"""Pre-registered Taiwan credit-default dataset and normative rules."""
+"""Taiwan credit-default dataset and normative rules."""
 
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -130,7 +130,7 @@ def _to_bool_series(mask: pd.Series, index: pd.Index) -> pd.Series:
 
 
 def build_taiwan_credit_ruleset() -> RuleSet:
-    """Build the frozen schema, hard, and soft Taiwan credit rule catalog."""
+    """Build the schema, hard, and soft Taiwan credit rule catalog."""
     required_columns = set(TAIWAN_CREDIT_FEATURES)
 
     schema_rules = (
@@ -252,18 +252,22 @@ def build_taiwan_credit_ruleset() -> RuleSet:
 
 def build_taiwan_credit_alert_detectors(
     reference_df: pd.DataFrame,
+    *,
+    use_relative_benford: bool = False,
 ) -> list[Callable[[pd.DataFrame], Sequence[StatisticalAlert]]]:
     """Build diagnostic detectors using the clean training reference.
 
-    Benford analysis is restricted to PAY_AMT1..PAY_AMT6, which are positive
-    payment magnitudes when eligible. LIMIT_BAL is excluded because credit
-    limits are assigned in discrete tiers; BILL_AMT columns are excluded
-    because balances can be negative (credit balances) as well as positive.
+    By default, Benford uses the fixed Nigrini ``MAD > 0.015`` threshold.
+    Pass ``use_relative_benford=True`` to opt into relative ``delta_mad``
+    calibration against ``reference_df`` (exploratory).
     """
-    baseline_mad = {
-        column: compute_benford_mad(reference_df[column], column)[0]
-        for column in _BENFORD_COLUMNS
-    }
+    if use_relative_benford:
+        baseline_mad: dict[str, float] | None = {
+            column: compute_benford_mad(reference_df[column], column)[0]
+            for column in _BENFORD_COLUMNS
+        }
+    else:
+        baseline_mad = None
     return [
         NigriniBenfordDetector(
             columns=_BENFORD_COLUMNS,

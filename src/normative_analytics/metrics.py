@@ -63,6 +63,50 @@ def partial_spearman_correlation(
     return rho, float(p_value)
 
 
+def partial_spearman_multi_control(
+    x: Sequence[float],
+    y: Sequence[float],
+    controls: Sequence[Sequence[float]],
+) -> tuple[float, float, int]:
+    """Compute partial Spearman correlation controlling for multiple covariates."""
+    x_values = np.asarray(x, dtype=np.float64)
+    y_values = np.asarray(y, dtype=np.float64)
+    ctrl_arrays = [np.asarray(c, dtype=np.float64) for c in controls]
+    if any(len(c) != len(x_values) for c in ctrl_arrays) or len(y_values) != len(
+        x_values
+    ):
+        raise ValueError("x, y, and all control vectors must have equal lengths")
+
+    valid = ~(np.isnan(x_values) | np.isnan(y_values))
+    for c in ctrl_arrays:
+        valid &= ~np.isnan(c)
+    x_values = x_values[valid]
+    y_values = y_values[valid]
+    ctrl_ranks = [rankdata(c[valid]) for c in ctrl_arrays]
+    n_observations = len(x_values)
+    degrees_of_freedom = n_observations - 2 - len(ctrl_ranks)
+    if degrees_of_freedom < 1:
+        return float(np.nan), float(np.nan), int(degrees_of_freedom)
+
+    x_ranks = rankdata(x_values)
+    y_ranks = rankdata(y_values)
+    design = np.column_stack((np.ones(n_observations), *ctrl_ranks))
+    x_coeff, *_ = np.linalg.lstsq(design, x_ranks, rcond=None)
+    y_coeff, *_ = np.linalg.lstsq(design, y_ranks, rcond=None)
+    x_residuals = x_ranks - design @ x_coeff
+    y_residuals = y_ranks - design @ y_coeff
+    if np.ptp(x_residuals) == 0.0 or np.ptp(y_residuals) == 0.0:
+        return float(np.nan), float(np.nan), int(degrees_of_freedom)
+
+    rho = float(np.corrcoef(x_residuals, y_residuals)[0, 1])
+    if abs(rho) >= 1.0:
+        p_value = 0.0
+    else:
+        statistic = rho * math.sqrt(degrees_of_freedom / (1.0 - rho**2))
+        p_value = float(2.0 * t.sf(abs(statistic), df=degrees_of_freedom))
+    return rho, float(p_value), int(degrees_of_freedom)
+
+
 def _weighted_score(
     compliances: Mapping[str, float],
     weights: Mapping[str, float],

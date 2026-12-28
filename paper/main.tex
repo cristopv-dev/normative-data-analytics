@@ -15,6 +15,7 @@
   \href{https://creativecommons.org/licenses/by-nc-nd/4.0/}{CC BY-NC-ND 4.0}.}}
 \date{2026}
 
+\emergencystretch=3em
 \begin{document}
 \maketitle
 
@@ -25,7 +26,7 @@ that distinguishes batch-level schema rejection, record-level hard-rule
 quarantine, the weighted Normative Compliance Score (NCS), and a decoupled
 statistical alert channel. On the Taiwan Credit Default dataset
 (OpenML 42477; \(N=30{,}000\)),
-30 corruption batches specified a priori show a significant partial Spearman
+30 synthetic corruption batches show a significant partial Spearman
 association between NCS and clean-test \(\Delta F_1\), controlling for
 quarantine rate (\(\rho=-0.735892\), \(p=5.384\times10^{-6}\)), but not for
 \(\Delta\)PR-AUC (\(\rho=-0.199775\), \(p=0.298796\)). However, weighting shows
@@ -33,8 +34,11 @@ no demonstrable advantage over the unweighted rule mean (95\% bootstrap CI for
 \(\rho_{\mathrm{NCS}}-\rho_{\mathrm{unweighted}}\): \([-0.081,0.045]\) for
 \(\Delta F_1\), \([-0.143,0.059]\) for \(\Delta\)PR-AUC), and controlling for
 the \texttt{soft\_high} corruption rate instead of \(Q\) reduces the
-\(\Delta F_1\) partial correlation to \(\rho=-0.323\) (\(p=0.087\)),
-indicating partial design dependence. The weighted compliance ranking is
+\(\Delta F_1\) partial correlation to \(\rho=-0.323\) (\(p=0.087\));
+controlling for both \(Q\) and \texttt{soft\_high} simultaneously
+(\(\mathrm{df}=n-4\)), it is no longer significant (\(\rho=-0.138\),
+\(p=0.48\) for \(\Delta F_1\); \(\rho=0.114\), \(p=0.56\) for
+\(\Delta\)PR-AUC). The weighted compliance ranking is
 stable under 500 multiplicative weight perturbations of \(\pm25\%\) (median
 Spearman \(\rho=1.000000\), fifth percentile \(0.999555\)), but under a
 symmetric Dirichlet(\(\mathbf{1}_K\)) stress test (\(B=500\)) the fifth
@@ -95,7 +99,7 @@ does and does not achieve.
   \item A hierarchical restriction architecture separating
   \(R_{\text{schema}}\), \(R_{\text{hard}}\), and \(R_{\text{soft}}\), with
   an alert channel \(\mathcal{A}\) that cannot modify deterministic outcomes.
-  \item A Taiwan credit case study specified a priori with controlled hard,
+  \item A Taiwan credit case study with controlled hard,
   soft, and out-of-catalog corruption, a clean hold-out split, and multi-seed
   predictive and fairness reporting.
   \item An empirical assessment of predictive association, quarantine-only
@@ -203,7 +207,7 @@ p_k=
 \frac{\sum_{i\in U}a_{i,k}c_{i,k}}
 {\sum_{i\in U}a_{i,k}}.
 \]
-For expert weights \(w_k>0\), the score is
+For severity weights \(w_k>0\), the score is
 \[
 \mathrm{NCS}
 =\frac{\sum_{k\in K_{\mathrm{app}}}w_kp_k}
@@ -235,7 +239,7 @@ The case-study alert suite contains three detectors:
   \item Nigrini first-significant-digit MAD on \texttt{PAY\_AMT1} through
   \texttt{PAY\_AMT6}. Credit limits are excluded because they are assigned in
   discrete tiers; billed balances are excluded because they may be negative
-  credit balances. Even payment amounts are treated as candidates for
+  credit balances. Even so, payment amounts are treated as candidates for
   diagnostic comparison, not as variables guaranteed to obey Benford's law.
   \item Wasserstein distance normalized by the clean-reference
   \(\mathrm{IQR}_{\mathrm{ref}}\):
@@ -270,10 +274,10 @@ implementation it is the larger of the across-group TPR and FPR ranges:
 \right\}.
 \]
 These are separate, post-hoc diagnostics. The case study audits predictions
-by \texttt{SEX} and \texttt{EDUCATION} (both specified a priori as protected
-grouping attribute. The fairness metrics do not modify the normative score.
+by \texttt{SEX} and \texttt{EDUCATION} (both treated as protected
+grouping attributes). The fairness metrics do not modify the normative score.
 
-\section{Experimental Protocol and A Priori Safeguards}
+\section{Experimental Protocol and Design Safeguards}
 
 \subsection{Data and split}
 
@@ -292,9 +296,9 @@ denotes September 2005 repayment status and \texttt{PAY\_2} denotes August
 2005, consecutive monthly observations \citep{yeh2009default}. We preserve
 these names rather than shifting temporal indices.
 
-\subsection{Frozen rule catalog}
+\subsection{Normative rule catalog}
 
-The rules and expert weights were fixed before implementing corruption. The
+Rule weights were assigned manually by the author to reflect severity priorities. The
 schema tier requires all 23 predictors and numeric dtypes; the target column
 \texttt{DEFAULT} is excluded so the same ruleset can audit inference features
 without labels. Additional columns are permitted.
@@ -302,7 +306,7 @@ without labels. Additional columns are permitted.
 \begin{table}[ht]
 \centering
 \footnotesize
-\caption{Taiwan credit rule catalog specified a priori.}
+\caption{Taiwan credit rule catalog.}
 \label{tab:rules}
 \begin{tabular}{@{}p{0.29\linewidth}p{0.59\linewidth}p{0.09\linewidth}@{}}
 \toprule
@@ -337,7 +341,7 @@ rates. Hard corruption changes credit limit, age, or payment values to violate
 veto rules. High-weight soft perturbations target status/payment consistency
 and delinquency progression; low-weight perturbations alter education or
 marriage catalog codes. Unmodeled blind spots invert signs and permute
-\texttt{BILL\_AMT4--6}, which are outside the frozen deterministic rules.
+\texttt{BILL\_AMT4--6}, which are outside the deterministic rules.
 Each batch has a recorded seed; model training for the batch comparison uses
 random state 42.
 
@@ -350,12 +354,19 @@ on the same clean test partition. We report PR-AUC (average precision),
 ROC-AUC, and F1 at a 0.5 threshold. Quarantine is also reported separately
 for \(Y=0\) and \(Y=1\).
 
-The a priori safeguards are: freeze rules and weights before
-corruption; split before corruption; use Pandera only as a development-test
+The design safeguards are: version the rules and weights in code;
+split before corruption; use Pandera only as a development-test
 oracle; include corruption outside the rule catalog; and report stratified
 quarantine over ten seeds. LogisticRegression is an additional exploratory,
-post-hoc family comparison and does not replace the a priori
+post-hoc family comparison and does not replace the primary
 HistGradientBoosting results.
+
+We examine three hypotheses, none of them preregistered. H1: NCS has a
+stronger partial association with predictive degradation than the unweighted
+rule mean, controlling for \(Q\). H2: hard-rule quarantine recovers
+predictive performance lost to corruption. H3: the NCS ranking remains
+stable under weight perturbations, using a reference Spearman threshold of
+0.85.
 
 \section{Results and Discussion}
 
@@ -395,8 +406,9 @@ for the difference \(\rho_{\mathrm{NCS}}-\rho_{\mathrm{unweighted}}\) gives
 a 95\% confidence interval of \([-0.081,0.045]\) for \(\Delta F_1\) and
 \([-0.143,0.059]\) for \(\Delta\)PR-AUC. Because both intervals include zero,
 there is no demonstrable statistical advantage to weighting over the unweighted
-rule mean on this benchmark. Thus H1 receives outcome-specific
-support for F1, not a blanket confirmation across both metrics.
+rule mean on this benchmark. Thus H1, formulated as a weighting advantage, is
+not supported. Moreover, the \(\Delta F_1\) association is no longer significant once both \(Q\) and
+the \texttt{soft\_high} rate are controlled for, so it is largely design-dependent.
 
 \begin{figure}[ht]
 \centering
@@ -414,7 +426,7 @@ A/B/C results, with mean and sample standard deviation over ten seeds. In
 scenario B, \(Q=0.100000\pm0.000000\),
 \(Q_{Y=0}=0.100016\pm0.000689\), and
 \(Q_{Y=1}=0.099943\pm0.002426\). These class-stratified rates are closely
-matched in this experiment.
+matched in this experiment. Thus H2 is not supported on this benchmark.
 
 \begin{table}[ht]
 \centering
@@ -422,6 +434,7 @@ matched in this experiment.
 \setlength{\tabcolsep}{3pt}
 \caption{HistGradientBoosting results (mean \(\pm\) sample SD, \(n=10\)).}
 \label{tab:hgb}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
 Scenario & PR-AUC & ROC-AUC & F1 & \(Q_{Y=0}\) & \(Q_{Y=1}\) \\
@@ -445,13 +458,14 @@ C: Quarantine filtered
 & 0.100016 \(\pm\) 0.000689
 & 0.099943 \(\pm\) 0.002426 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 The post-hoc comparison in Table~\ref{tab:families} shows a larger
 corruption-associated change for the scale-standardized logistic pipeline
 than for HistGradientBoosting. Nevertheless, for both families scenario C
-does not recover the scenario B metrics. In the fixed corruption design,
+does not recover the scenario A performance lost in B. In the fixed corruption design,
 hard-rule quarantine removes roughly one tenth of the training records, but
 does not repair surviving records that violate soft rules or have
 out-of-catalog defects. Filtering is therefore not a substitute for
@@ -488,7 +502,7 @@ LogisticRegression & C: Filtered
 
 The fairness audits are reported as group disparity magnitudes, not as
 pass/fail guarantees. For HistGradientBoosting on the clean test set, the
-mean demographic-parity differences in A/B/C were
+mean demographic-parity differences by \texttt{SEX} in A/B/C were
 0.012523 \(\pm\) 0.002931, 0.011326 \(\pm\) 0.003601, and
 0.012867 \(\pm\) 0.004840. The corresponding equalized-odds differences were
 0.018382 \(\pm\) 0.004004, 0.013574 \(\pm\) 0.004105, and
@@ -510,13 +524,14 @@ multiplicatively by an independent \(\epsilon_k\sim\mathcal{U}(-0.25,0.25)\)
 and compare each perturbed NCS ranking with the base ranking. The saved
 summary is median \(\rho=1.000000\), fifth percentile
 \(\rho=0.999555\), minimum \(\rho=0.998665\), and mean
-\(\rho=0.999878\). The median and fifth percentile exceed the a priori
+\(\rho=0.999878\). The median and fifth percentile exceed the reference
 stability threshold of 0.85. Under a symmetric
 Dirichlet(\(\mathbf{1}_K\)) stress test (\(B=500\), seed 42) drawing arbitrary
 positive weights, ranking stability decreases: median \(\rho=0.975\), fifth
-percentile \(\rho=0.702\), and minimum \(\rho=0.510\). Thus stability holds
-under local perturbations around expert weights, not under arbitrary weight
-assignments.
+percentile \(\rho=0.702\) (below the \(0.85\) threshold), and minimum
+\(\rho=0.510\). Thus stability holds
+under local perturbations around the manually assigned weights, not under arbitrary weight
+assignments. H3 is therefore supported only for local perturbations.
 
 The redundancy matrix is computed as pairwise Pearson correlation between
 binary compliance vectors on the clean training partition. The four
@@ -567,18 +582,23 @@ only relative to the selected rule catalog: corruption outside
 \texttt{BILL\_AMT4--6} perturbations.
 
 The empirical study uses one tabular dataset, one pre-corruption split, one
-frozen rule catalog, a specified synthetic corruption design, and a
-limited number of model families. The 30-batch H1 analysis is not a
+fixed rule catalog, a specified synthetic corruption design, and a
+limited number of model families. The hypotheses, rule weights, corruption
+design, and stability threshold were not preregistered; the repository history
+does not establish that they preceded the results. All findings should be read
+as exploratory. The 30-batch H1 analysis is not a
 population-level guarantee; the non-significant PR-AUC result and lack of
 quarantine recovery constrain the claims. The high-severity soft corruption
 directly targets catalog rules, so the H1 association is partly induced by
 design. Controlling for the \texttt{soft\_high} rate instead of \(Q\), the
-partial correlation with \(\Delta F_1\) drops to \(-0.323\) (\(p=0.087\)).
-Validation with corruptions designed independently of the rules, on
+partial correlation with \(\Delta F_1\) drops to \(-0.323\) (\(p=0.087\));
+controlling for both \(Q\) and \texttt{soft\_high} simultaneously, it drops to
+\(-0.138\) (\(p=0.48\)) for \(\Delta F_1\) and \(0.114\) (\(p=0.56\)) for
+\(\Delta\)PR-AUC. Validation with corruptions designed independently of the rules, on
 additional datasets, remains future work. The logistic comparison is
 exploratory. The fairness quantities are group disparity summaries for
-attributes specified a priori, not causal estimates or normative determinations.
-Weights encode expert judgments and are not learned from outcomes.
+attributes selected for auditing, not causal estimates or normative determinations.
+Weights reflect author-assigned severity priorities and are not learned from outcomes.
 
 For \texttt{EDUCATION} (original codes, 10 seeds, HGB), demographic parity (DP)
 is \(0.149\pm0.003\) (A), \(0.136\pm0.003\) (B), and \(0.137\pm0.004\) (C),
@@ -597,8 +617,13 @@ imply fairness improvement.
 For the Benford detector across the 30 batches, the fixed threshold
 \(\mathrm{MAD}>0.015\) triggers \(29/30\) times on \texttt{PAY\_AMT1} and
 \(30/30\) times on \texttt{PAY\_AMT2} and \texttt{PAY\_AMT3} (\(0/30\) on
-\texttt{PAY\_AMT4--6}). Under relative calibration
-\(\Delta\mathrm{MAD}>0.005\), all six columns trigger \(0/30\) times. The
+\texttt{PAY\_AMT4--6}). Under the fixed threshold (\(\mathrm{MAD} > 0.015\)),
+\texttt{PAY\_AMT1}--\texttt{3} are also flagged on the clean training data; the
+batch alert counts therefore do not constitute evidence of corruption detection.
+Under the exploratory relative calibration
+\(\Delta\mathrm{MAD}>0.005\) (opt-in deviation from the fixed \(\mathrm{MAD}>0.015\)
+protocol in \texttt{CASE\_STUDY\_01\_SPEC.md}), all six columns trigger
+\(0/30\) times. The
 threshold \(0.005\) is a heuristic choice and failed to detect the corruption
 injected into \texttt{PAY\_AMT1}; it is retained without post-hoc tuning and
 reported as a limitation.
@@ -611,7 +636,7 @@ designed corruption mechanisms are needed to assess transportability.
 
 \section*{Reproducibility and artifacts}
 
-The frozen rule catalog and case-study baseline are documented in
+The rule catalog and case-study baseline are documented in
 \texttt{docs/CASE\_STUDY\_01\_SPEC.md}. Benchmark summaries are in
 \texttt{data/processed/summary\_metrics.json}; per-batch and per-seed records,
 the post-hoc model-family comparison, and the redundancy matrix are stored
