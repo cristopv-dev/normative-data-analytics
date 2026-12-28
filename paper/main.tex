@@ -298,14 +298,14 @@ Rule & Condition & Weight \\
 \midrule
 \texttt{schema\_required\_columns} & All 23 predictors are present & --- \\
 \texttt{schema\_numeric\_dtypes} & All predictors have numeric dtypes & --- \\
-\texttt{hard\_positive\_limit\_bal} & Non-null \texttt{LIMIT\_BAL}>0 & veto \\
+\texttt{hard\_positive\_limit\_bal} & Non-null \texttt{LIMIT\_BAL}\(>0\) & veto \\
 \texttt{hard\_adult\_age} & Non-null \(18\leq\texttt{AGE}\leq120\) & veto \\
 \texttt{hard\_non\_negative\_payments} & All \texttt{PAY\_AMT1..6} are non-null and \(\geq0\) & veto \\
 \texttt{hard\_valid\_sex\_domain} & Non-null \texttt{SEX}\(\in\{1,2\}\) & veto \\
 \texttt{soft\_documented\_education} & \texttt{EDUCATION}\(\in\{1,2,3,4\}\); applies to all & 1.0 \\
 \texttt{soft\_documented\_marriage} & \texttt{MARRIAGE}\(\in\{1,2,3\}\); applies to all & 1.0 \\
-\texttt{soft\_utilization\_ceiling} & If \texttt{LIMIT\_BAL}>0, \texttt{BILL\_AMT1}\(\leq1.5\,\texttt{LIMIT\_BAL}\) & 2.5 \\
-\texttt{soft\_payment\_status\_consistency} & If \texttt{BILL\_AMT2}>0, \((\texttt{PAY\_0}\leq0)\lor(\texttt{PAY\_AMT1}<\texttt{BILL\_AMT2})\) & 3.0 \\
+\texttt{soft\_utilization\_ceiling} & If \texttt{LIMIT\_BAL}\(>0\), \texttt{BILL\_AMT1}\(\leq1.5\,\texttt{LIMIT\_BAL}\) & 2.5 \\
+\texttt{soft\_payment\_status\_consistency} & If \texttt{BILL\_AMT2}\(>0\), \((\texttt{PAY\_0}\leq0)\lor(\texttt{PAY\_AMT1}<\texttt{BILL\_AMT2})\) & 3.0 \\
 \texttt{soft\_delinquency\_progression} & If \texttt{PAY\_2}\(\geq1\), \texttt{PAY\_0}\(\leq\texttt{PAY\_2}+1\) & 3.5 \\
 \bottomrule
 \end{tabular}
@@ -325,7 +325,7 @@ rates. Hard corruption changes credit limit, age, payment, or \texttt{SEX} value
 veto rules. High-weight soft perturbations target status/payment consistency
 and delinquency progression; low-weight perturbations alter education or
 marriage catalog codes. Unmodeled blind spots invert signs and permute
-\texttt{BILL\_AMT4--6}, which are outside the deterministic rules.
+\texttt{BILL\_AMT4}--\texttt{6}, which are outside the deterministic rules.
 Each batch has a recorded seed; model training for the batch comparison uses
 random state 42.
 
@@ -601,7 +601,7 @@ nonzero \(Q\) does not imply that the retained dataset is clean and why NCS
 adds information not represented by \(Q\) alone. Conversely, NCS is defined
 only relative to the selected rule catalog: corruption outside
 \(\mathcal{R}\) can remain unobserved, as demonstrated by the deliberate
-\texttt{BILL\_AMT4--6} perturbations. Moreover, scenario C trains on 21,600
+\texttt{BILL\_AMT4}--\texttt{6} perturbations. Moreover, scenario C trains on 21,600
 records versus 24,000 in B, so the effect of filtering is confounded with the
 reduced sample size.
 
@@ -641,7 +641,7 @@ imply fairness improvement.
 For the Benford detector across the 30 batches, the fixed threshold
 \(\mathrm{MAD}>0.015\) triggers \(29/30\) times on \texttt{PAY\_AMT1} and
 \(30/30\) times on \texttt{PAY\_AMT2} and \texttt{PAY\_AMT3} (\(0/30\) on
-\texttt{PAY\_AMT4--6}). Under the fixed threshold (\(\mathrm{MAD} > 0.015\)),
+\texttt{PAY\_AMT4}--\texttt{6}). Under the fixed threshold (\(\mathrm{MAD} > 0.015\)),
 \texttt{PAY\_AMT1}--\texttt{3} are also flagged on the clean training data; the
 batch alert counts therefore do not constitute evidence of corruption detection.
 Under the exploratory relative calibration
