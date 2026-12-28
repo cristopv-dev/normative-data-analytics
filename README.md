@@ -43,7 +43,7 @@ $$
 | Hypothesis | Verdict | Key Evidence (Taiwan Credit, OpenML 42477, $N = 30{,}000$) |
 |---|---|---|
 | **H1:** NCS predicts degradation better than unweighted mean | **Not supported (no weighting advantage)** | 95% bootstrap CI for $\rho_{\text{NCS}} - \rho_{\text{unweighted}}$: $[-0.081, 0.045]$ ($\Delta F_1$), $[-0.143, 0.059]$ ($\Delta$PR-AUC). Controlling for both $Q$ and `soft_high_rate`: $\rho = -0.138$ ($p = 0.48$) for $\Delta F_1$ and $\rho = 0.114$ ($p = 0.56$) for $\Delta$PR-AUC. |
-| **H2:** Hard quarantine recovers predictive performance | **Refuted** | Filtering $R_{\text{hard}}$ failures (Scenario C) did **not** recover above corrupted Scenario B in either `HistGradientBoosting` ($F_1$: $0.452 \to 0.450$) or `LogisticRegression` ($F_1$: $0.241 \to 0.236$). |
+| **H2:** Hard quarantine recovers predictive performance | **Not supported** | Filtering $R_{\text{hard}}$ failures (Scenario C) did **not** recover above corrupted Scenario B in either `HistGradientBoosting` ($F_1$: $0.452 \to 0.450$, paired $t$-test $p=0.41$; PR-AUC $p=0.26$) or `LogisticRegression` ($F_1$: $0.241 \to 0.236$). |
 | **H3:** Weighted NCS ranking is stable | **Confirmed locally, sensitive under Dirichlet** | Local $\pm 25\%$ perturbation: median $\rho = 1.000$, P5 $= 0.9996$. Dirichlet($\mathbf{1}_K$) stress test: median $\rho = 0.975$, P5 $= 0.702$. |
 
 ## Quickstart

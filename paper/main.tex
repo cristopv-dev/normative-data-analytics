@@ -407,8 +407,12 @@ a 95\% confidence interval of \([-0.081,0.045]\) for \(\Delta F_1\) and
 \([-0.143,0.059]\) for \(\Delta\)PR-AUC. Because both intervals include zero,
 there is no demonstrable statistical advantage to weighting over the unweighted
 rule mean on this benchmark. Thus H1, formulated as a weighting advantage, is
-not supported. Moreover, the \(\Delta F_1\) association is no longer significant once both \(Q\) and
-the \texttt{soft\_high} rate are controlled for, so it is largely design-dependent.
+not supported. Moreover, the 30 batches form a \(5\times 6\) factorial design (5 hard-rate
+levels \(\times\) 6 corruption mixes). Controlling for both \(Q\) and the
+\texttt{soft\_high} rate yields \(\rho=-0.138\) (\(p=0.48\)) for
+\(\Delta F_1\); controlling for both \(Q\) and the mix yields \(\rho=-0.143\)
+(\(p=0.50\)). Thus the \(p\)-value controlling only for \(Q\) should not be
+interpreted as strong independent evidence.
 
 \begin{figure}[ht]
 \centering
@@ -426,7 +430,11 @@ A/B/C results, with mean and sample standard deviation over ten seeds. In
 scenario B, \(Q=0.100000\pm0.000000\),
 \(Q_{Y=0}=0.100016\pm0.000689\), and
 \(Q_{Y=1}=0.099943\pm0.002426\). These class-stratified rates are closely
-matched in this experiment. Thus H2 is not supported on this benchmark.
+matched in this experiment. Paired \(t\)-tests across the 10 seeds show no
+significant difference between C and B for HistGradientBoosting (PR-AUC
+\(p=0.26\), ROC-AUC \(p=0.15\), F1 \(p=0.41\)), and B versus A shows no
+significant drop in PR-AUC (\(p=0.19\); ROC-AUC and F1 both \(p<0.001\)).
+Thus H2 is not supported on this benchmark.
 
 \begin{table}[ht]
 \centering
@@ -512,8 +520,9 @@ combined into NCS or used to select a scenario.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_h2_abc_comparison.pdf}
-\caption{Mean and sample standard deviation of PR-AUC and F1 across ten
-paired seeds for the two model families.}
+\caption{Paired per-seed differences in PR-AUC and F1 relative to clean
+scenario A (mean and 95\% confidence interval, ten seeds) for the two model
+families.}
 \label{fig:h2}
 \end{figure}
 
