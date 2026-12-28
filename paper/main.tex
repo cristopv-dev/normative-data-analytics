@@ -391,18 +391,10 @@ slightly from the 10-seed scenario A mean (\(0.5510\), seeds 0--9). The six
 \((0.00,0.00,0.10)\), \((0.05,0.15,0.00)\), \((0.10,0.05,0.10)\),
 \((0.15,0.00,0.15)\), \((0.20,0.20,0.00)\), and \((0.25,0.10,0.10)\). The
 direct correlation between \(\mathrm{NCS}\) and the unweighted mean is
-Spearman \(\rho=0.981\) (Pearson \(r=0.984\)). As an exploratory post-hoc
-check excluding the five batches with \(\mathrm{NCS}\ge 0.985\) (the exact
-five batches with \texttt{soft\_high\_rate}\(=0\), IDs 0, 6, 12, 18, 24;
-\(n=25\)),
-partial Spearman controlling for \(Q\) is \(\rho=-0.529\) (\(p=0.008\)) for
-\(\Delta F_1\) and \(\rho=-0.472\) (\(p=0.020\)) for \(\Delta\)PR-AUC.
-This exploratory check does not alter the H1 conclusion. In the full set of 30
-batches, controlling for both \(Q\) and the \texttt{soft\_high} rate yields no
-significant association (\(\rho=-0.138\), \(p=0.482\) for \(\Delta F_1\);
-\(\rho=0.114\), \(p=0.562\) for \(\Delta\)PR-AUC). Both reported \(\Delta F_1\) associations are
-significant at the conventional 0.05 level. Neither \(\Delta\)PR-AUC
-association is significant. The weighted estimate is numerically more
+Spearman \(\rho=0.981\) (Pearson \(r=0.984\)). In the full set of 30 batches,
+controlling for \(Q\) only, both \(\Delta F_1\) associations (weighted and
+unweighted) are significant at the 0.05 level, whereas neither
+\(\Delta\)PR-AUC association is. The weighted estimate is numerically more
 negative than its unweighted counterpart for both outcomes, but this
 comparison is descriptive. A paired bootstrap test (\(B=2{,}000\), seed 42)
 for the difference \(\rho_{\mathrm{NCS}}-\rho_{\mathrm{unweighted}}\) gives
@@ -412,11 +404,18 @@ there is no demonstrable statistical advantage to weighting over the unweighted
 rule mean on this benchmark. Thus H1, formulated as a weighting advantage, is
 not supported. Moreover, the 30 batches form a \(5\times 6\) factorial design (5 hard-rate
 levels \(\times\) 6 corruption mixes). Controlling for both \(Q\) and the
-\texttt{soft\_high} rate yields \(\rho=-0.138\) (\(p=0.48\)) for
-\(\Delta F_1\); controlling for both \(Q\) and the categorical mix
+\texttt{soft\_high} rate yields \(\rho=-0.138\) (\(p=0.482\)) for
+\(\Delta F_1\) and \(\rho=0.114\) (\(p=0.562\)) for \(\Delta\)PR-AUC;
+controlling for both \(Q\) and the categorical mix
 (\(\mathrm{df}=22\)) yields \(\rho=-0.143\) (\(p=0.50\)). Because the
 association vanishes under these additional controls, the \(Q\)-only
-\(p\)-value should not be interpreted as strong independent evidence.
+\(p\)-value should not be interpreted as strong independent evidence. As an
+exploratory post-hoc check excluding the five batches with
+\(\mathrm{NCS}\ge 0.985\) (the exact five batches with
+\texttt{soft\_high\_rate}\(=0\), IDs 0, 6, 12, 18, 24; \(n=25\)), partial
+Spearman controlling for \(Q\) is \(\rho=-0.529\) (\(p=0.008\)) for
+\(\Delta F_1\) and \(\rho=-0.472\) (\(p=0.020\)) for \(\Delta\)PR-AUC. This
+exploratory check does not alter the H1 conclusion.
 
 \begin{figure}[ht]
 \centering
