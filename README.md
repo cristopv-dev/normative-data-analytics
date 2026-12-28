@@ -11,10 +11,12 @@
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code%20License-Apache%202.0-38BDF8" alt="Code License"></a>
   <a href="paper/LICENSE-PAPER.md"><img src="https://img.shields.io/badge/Paper%20License-CC%20BY--NC--ND%204.0-10B981" alt="Paper License"></a>
+  <a href="https://doi.org/10.5281/zenodo.25704908"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25704908.svg" alt="DOI"></a>
   <a href="https://github.com/cristopv-dev/normative-data-analytics/actions/workflows/ci.yml"><img src="https://github.com/cristopv-dev/normative-data-analytics/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 <p>
+  <a href="https://github.com/cristopv-dev/normative-data-analytics/releases/tag/v1.1.1">Paper (PDF Release)</a> ·
   <a href="paper/main.tex">Paper (LaTeX)</a> ·
   <a href="docs/FRAMEWORK_SPEC.md">Theoretical Spec</a> ·
   <a href="docs/CASE_STUDY_01_SPEC.md">Case Study 01</a> ·
@@ -38,7 +40,7 @@ Q=\frac{1}{N}\sum_{i=1}^{N}q_i
 {\sum_{k\in K_{\mathrm{app}}}w_k}
 $$
 
-## Executive Summary of Findings (`v1.1.0`)
+## Executive Summary of Findings (`v1.1.1`)
 
 | Hypothesis | Verdict | Key Evidence (Taiwan Credit, OpenML 42477, $N = 30{,}000$) |
 |---|---|---|
