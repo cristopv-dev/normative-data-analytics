@@ -38,7 +38,7 @@ rate eliminates significance (\(\rho=-0.138\), \(p=0.482\) for \(\Delta F_1\);
 experiment, hard-rule quarantine failed to recover performance for either
 HistGradientBoosting or exploratory LogisticRegression, with scenario C
 slightly below B. Under \(\pm25\%\) weight perturbations, ranking stability is
-high (median \(\rho=1.000\), P5 \(0.9996\)), but under symmetric
+high (median \(\rho=1.000\), P5 \(0.9996\), rounded from \(0.999555\)), but under symmetric
 Dirichlet(\(\mathbf{1}_K\)) weights the fifth percentile drops to \(0.702\)
 (median \(0.975\), minimum \(0.510\)), below the \(0.85\) reference threshold.
 \end{abstract}
@@ -434,8 +434,9 @@ scenario B, \(Q=0.100000\pm0.000000\),
 \(Q_{Y=0}=0.100016\pm0.000689\), and
 \(Q_{Y=1}=0.099943\pm0.002426\). These class-stratified rates in scenario B
 are hypothetical (scenario B does not filter records; they reflect the rows
-that quarantine would remove in C). The reported CIs reflect variation across
-seeds on a single train/test partition. Paired \(t\)-tests across the 10 seeds show no
+that quarantine would remove in C). The paired CIs in Figure~\ref{fig:h2} reflect variation across
+seeds on a single train/test partition, whereas Tables~\ref{tab:hgb}
+and~\ref{tab:families} report means and sample standard deviations (SD). Paired \(t\)-tests across the 10 seeds show no
 significant difference between C and B for HistGradientBoosting (PR-AUC
 \(p=0.26\), ROC-AUC \(p=0.15\), F1 \(p=0.41\)), and B versus A shows no
 significant drop in PR-AUC (\(p=0.19\); ROC-AUC and F1 both \(p<0.001\)).
