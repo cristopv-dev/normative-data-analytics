@@ -336,6 +336,9 @@ def _generate_h3_figure(
         for column in range(matrix.shape[1]):
             value = matrix[row, column]
             annotation = "NA" if not np.isfinite(value) else f"{value:.2f}"
+            text_color = (
+                "white" if np.isfinite(value) and abs(value) > 0.5 else "black"
+            )
             heatmap_axis.text(
                 column,
                 row,
@@ -343,7 +346,7 @@ def _generate_h3_figure(
                 ha="center",
                 va="center",
                 fontsize=9,
-                color="black",
+                color=text_color,
             )
     colorbar = fig.colorbar(image, ax=heatmap_axis, fraction=0.046, pad=0.04)
     colorbar.set_label("Pearson correlation")
