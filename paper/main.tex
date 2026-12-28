@@ -392,13 +392,15 @@ slightly from the 10-seed scenario A mean (\(0.5510\), seeds 0--9). The six
 \((0.15,0.00,0.15)\), \((0.20,0.20,0.00)\), and \((0.25,0.10,0.10)\). The
 direct correlation between \(\mathrm{NCS}\) and the unweighted mean is
 Spearman \(\rho=0.981\) (Pearson \(r=0.984\)). As an exploratory post-hoc
-check excluding the five batches with \(\mathrm{NCS}\ge 0.985\) (\(n=25\)),
+check excluding the five batches with \(\mathrm{NCS}\ge 0.985\) (the exact
+five batches with \texttt{soft\_high\_rate}\(=0\), IDs 0, 6, 12, 18, 24;
+\(n=25\)),
 partial Spearman controlling for \(Q\) is \(\rho=-0.529\) (\(p=0.008\)) for
 \(\Delta F_1\) and \(\rho=-0.472\) (\(p=0.020\)) for \(\Delta\)PR-AUC.
-This exploratory check does not provide support for H1: controlling for both
-\(Q\) and \texttt{soft\_high\_rate} yields no significant association
-(\(\rho=-0.138\), \(p=0.482\) for \(\Delta F_1\); \(\rho=0.114\), \(p=0.562\)
-for \(\Delta\)PR-AUC). Both reported \(\Delta F_1\) associations are
+This exploratory check does not alter the H1 conclusion. In the full set of 30
+batches, controlling for both \(Q\) and the \texttt{soft\_high} rate yields no
+significant association (\(\rho=-0.138\), \(p=0.482\) for \(\Delta F_1\);
+\(\rho=0.114\), \(p=0.562\) for \(\Delta\)PR-AUC). Both reported \(\Delta F_1\) associations are
 significant at the conventional 0.05 level. Neither \(\Delta\)PR-AUC
 association is significant. The weighted estimate is numerically more
 negative than its unweighted counterpart for both outcomes, but this
@@ -653,21 +655,21 @@ reported as a limitation. Across the 30 batches, the normalized Wasserstein
 drift detector (\texttt{LIMIT\_BAL}, \texttt{AGE}, \texttt{BILL\_AMT1},
 \texttt{PAY\_AMT1}; threshold \(>0.25\)) triggered \(25/30\) times on
 \texttt{PAY\_AMT1} (range \(0.000\)--\(1.851\), median \(0.805\)) and \(0/30\)
-on the other three columns. In \texttt{corruption.py}, the \texttt{w4}
-(\texttt{soft\_high}) branch modifies \texttt{PAY\_AMT1} on surviving rows
-(\(\max(\text{payment}, \text{prior bill})\)); the 5 batches without a
-\texttt{PAY\_AMT1} alert are exactly those with \texttt{soft\_high\_rate}
-\(=0.0\) (batch IDs 0, 6, 12, 18, 24). Because this reflects the synthetic
-injection rather than an independent validation, it is reported descriptively
-rather than as validated drift detection.
+on the other three columns. The high-severity soft corruption modifies
+\texttt{PAY\_AMT1} in records that survive quarantine. The five batches
+without an alert are those with a zero \texttt{soft\_high} rate. Because this
+pattern follows from the synthetic injection, we report it descriptively, not
+as independent validation of drift detection.
 ECOD triggered \(0/30\) times (outlier rate range \(0.049\)--\(0.053\), median
 \(0.051\)); its clean-baseline rate of \(0.050\) is fixed by
 \texttt{contamination=0.05} and is not an empirical finding.
 
-Related work on data validation for machine learning \citep{breck2019data}
-and on evaluating the impact of data cleaning on ML classification tasks
-\citep{li2021cleanml} motivates separating constraint checking from downstream
-model evaluation.
+Breck et al.\ \citep{breck2019data} describe a production system that validates
+data in machine learning pipelines, including schema-based anomaly detection.
+CleanML \citep{li2021cleanml} empirically studies how data cleaning affects
+classification across multiple datasets, error types, and models. Our study is
+narrower: it uses one dataset and synthetic corruption, and evaluates record
+removal through hard-rule quarantine rather than data repair.
 
 Future work should evaluate time-indexed restrictions and temporal drift,
 text and multimodal artifacts, modular rule catalogs representing changing
