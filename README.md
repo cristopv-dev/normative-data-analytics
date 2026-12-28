@@ -28,14 +28,22 @@
 
 The operator
 
-\[
-\Phi(X,\mathcal{R}) \longrightarrow (Q,\mathrm{NCS},\mathcal{V},\mathcal{A})
-\]
+\[\Phi(X, \mathcal{R}) \longrightarrow (Q, \mathrm{NCS}, \mathcal{V}, \mathcal{A})\]
 
-reports hard-rule quarantine \(Q\), a weighted Normative Compliance Score (NCS),
-traceable deterministic violations \(\mathcal{V}\), and a separate,
-non-blocking statistical alert channel \(\mathcal{A}\). Schema failure rejects
-the batch; hard violations quarantine records; soft-rule failures reduce NCS.
+$$
+Q=\frac{1}{N}\sum_{i=1}^{N}q_i
+$$
+
+$$
+\mathrm{NCS}=
+\frac{\sum_{k\in K_{\mathrm{app}}}w_kp_k}
+{\sum_{k\in K_{\mathrm{app}}}w_k}
+$$
+
+reports hard-rule quarantine $Q$, a weighted Normative Compliance Score (NCS),
+traceable deterministic violations $\mathcal{V}$, and a separate,
+non-blocking statistical alert channel $\mathcal{A}$. Schema failure rejects
+the batch; hard violations quarantine records; soft-rule failures reduce $NCS$.
 Statistical alerts never alter deterministic results.
 
 ## Operator flow
@@ -62,51 +70,51 @@ flowchart LR
 The frozen case study uses OpenML dataset 42477 (30,000 records), split
 stratified 80/20 before corruption (24,000 training and 6,000 clean test
 records). All detectors are referenced to the clean training partition. The
-test partition is never corrupted. The clean training baseline has \(Q=0\)
-and \(\mathrm{NCS}=0.9890764935790061\).
+test partition is never corrupted. The clean training baseline has $Q=0$
+and $\mathrm{NCS}=0.9890764935790061$.
 
 ### H1: partial Spearman association across 30 corruption batches
 
 Predictive degradation is defined as clean-test metric minus corrupted-model
 metric; positive values therefore indicate a larger performance drop. Partial
-Spearman correlations control for quarantine rate \(Q\).
+Spearman correlations control for quarantine rate $Q$.
 
-| Degradation outcome | Compliance measure | Partial \(\rho\) | \(p\)-value |
+| Degradation outcome | Compliance measure | Partial $\rho$ | $p$-value |
 |---|---|---:|---:|
-| \(\Delta F_1\) | Weighted NCS | -0.735891823 | 0.000005384 |
-| \(\Delta F_1\) | Unweighted rule mean | -0.729212995 | 0.000007219 |
-| \(\Delta\) PR-AUC | Weighted NCS | -0.199774814 | 0.298796239 |
-| \(\Delta\) PR-AUC | Unweighted rule mean | -0.166788422 | 0.387173338 |
+| $\Delta F_1$ | Weighted $NCS$ | -0.735891823 | 0.000005384 |
+| $\Delta F_1$ | Unweighted rule mean | -0.729212995 | 0.000007219 |
+| $\Delta\text{PR-AUC}$ | Weighted $NCS$ | -0.199774814 | 0.298796239 |
+| $\Delta\text{PR-AUC}$ | Unweighted rule mean | -0.166788422 | 0.387173338 |
 
-The association with \(\Delta F_1\) is statistically significant under the
-reported test; the \(\Delta\) PR-AUC associations are not.
+The association with $\Delta F_1$ is statistically significant under the
+reported test; the $\Delta\text{PR-AUC}$ associations are not.
 
 ### H2: A/B/C predictive performance
 
-Values are mean \(\pm\) sample standard deviation over 10 seeds. PR-AUC is
-average precision; F1 uses a 0.5 classification threshold. Test data is the
+Values are mean $\pm$ sample standard deviation over 10 seeds. PR-AUC is
+average precision; F1 uses a $0.5$ classification threshold. Test data is the
 same clean hold-out partition for every scenario and model.
 
 | Model | Scenario | PR-AUC | ROC-AUC | F1 |
 |---|---|---:|---:|---:|
-| HistGradientBoosting | A: Clean | 0.551020 \(\pm\) 0.002378 | 0.776940 \(\pm\) 0.000985 | 0.467846 \(\pm\) 0.004624 |
-| HistGradientBoosting | B: Corrupted | 0.549197 \(\pm\) 0.002512 | 0.774083 \(\pm\) 0.001342 | 0.452443 \(\pm\) 0.004411 |
-| HistGradientBoosting | C: Quarantine filtered | 0.547754 \(\pm\) 0.003418 | 0.772807 \(\pm\) 0.002634 | 0.450381 \(\pm\) 0.005499 |
-| LogisticRegression (post-hoc) | A: Clean | 0.493901 \(\pm\) 0.000000 | 0.707636 \(\pm\) 0.000000 | 0.355307 \(\pm\) 0.000000 |
-| LogisticRegression (post-hoc) | B: Corrupted | 0.473705 \(\pm\) 0.001240 | 0.696092 \(\pm\) 0.000757 | 0.240733 \(\pm\) 0.005524 |
-| LogisticRegression (post-hoc) | C: Quarantine filtered | 0.470897 \(\pm\) 0.002021 | 0.695675 \(\pm\) 0.001124 | 0.236487 \(\pm\) 0.002772 |
+| HistGradientBoosting | A: Clean | 0.551020 $\pm$ 0.002378 | 0.776940 $\pm$ 0.000985 | 0.467846 $\pm$ 0.004624 |
+| HistGradientBoosting | B: Corrupted | 0.549197 $\pm$ 0.002512 | 0.774083 $\pm$ 0.001342 | 0.452443 $\pm$ 0.004411 |
+| HistGradientBoosting | C: Quarantine filtered | 0.547754 $\pm$ 0.003418 | 0.772807 $\pm$ 0.002634 | 0.450381 $\pm$ 0.005499 |
+| LogisticRegression (post-hoc) | A: Clean | 0.493901 $\pm$ 0.000000 | 0.707636 $\pm$ 0.000000 | 0.355307 $\pm$ 0.000000 |
+| LogisticRegression (post-hoc) | B: Corrupted | 0.473705 $\pm$ 0.001240 | 0.696092 $\pm$ 0.000757 | 0.240733 $\pm$ 0.005524 |
+| LogisticRegression (post-hoc) | C: Quarantine filtered | 0.470897 $\pm$ 0.002021 | 0.695675 $\pm$ 0.001124 | 0.236487 $\pm$ 0.002772 |
 
-The fixed A/B/C corruption configuration yields \(Q=0.1\). Across seeds,
-\(Q_{Y=0}=0.100016\pm0.000689\) and
-\(Q_{Y=1}=0.099943\pm0.002426\). Quarantining hard-rule violations alone did
+The fixed A/B/C corruption configuration yields $Q=0.1$. Across seeds,
+$Q_{Y=0}=0.100016\pm0.000689$ and
+$Q_{Y=1}=0.099943\pm0.002426$. Quarantining hard-rule violations alone did
 not recover performance: scenario C remained below B for both model families.
-This result motivates reporting \((Q,\mathrm{NCS})\) together; \(Q\) does not
+This result motivates reporting $(Q,\mathrm{NCS})$ together; $Q$ does not
 measure residual soft-rule violations or corruption outside the rule catalog.
 
 ### H3: weight sensitivity
 
-Across 500 multiplicative weight perturbations with \(\delta=0.25\) and
-seed 42, Spearman ranking correlations against the base NCS ranking had
+Across 500 multiplicative weight perturbations with $\delta=0.25$ and
+seed 42, Spearman ranking correlations against the base $NCS$ ranking had
 median 1.000000, fifth percentile 0.999555, minimum 0.998665, and mean
 0.999878.
 
