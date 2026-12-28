@@ -11,6 +11,7 @@
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code%20License-Apache%202.0-38BDF8" alt="Code License"></a>
   <a href="paper/LICENSE-PAPER.md"><img src="https://img.shields.io/badge/Paper%20License-CC%20BY--NC--ND%204.0-10B981" alt="Paper License"></a>
+  <a href="https://doi.org/10.5281/zenodo.25704908"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25704908.svg" alt="DOI"></a>
   <img src="https://img.shields.io/badge/Tests-passing-10B981" alt="Tests">
   <img src="https://img.shields.io/badge/Type%20Checking-mypy%20strict-38BDF8" alt="Type Checking">
 </p>
