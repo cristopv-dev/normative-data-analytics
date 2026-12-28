@@ -1,6 +1,6 @@
 # Case Study 01: Taiwan Credit Default
 
-## 1. Pre-registration and data source
+## 1. Specification a priori and data source
 
 This case study uses the Taiwan credit-card default dataset retrieved from
 OpenML dataset ID `42477`. The expected source population is $N=30{,}000$
@@ -119,11 +119,11 @@ strictly positive values. Benford results remain non-blocking diagnostics.
 
 ## 5. Conditional fairness audit attributes
 
-The protected/grouping attributes preregistered for subsequent fairness
+The protected/grouping attributes specified a priori for subsequent fairness
 auditing are `SEX` and `EDUCATION`. Demographic parity will use model
 predictions grouped by each attribute. Equalized odds will be computed
 post hoc only when true labels are available. No classifier is trained in this
-pre-registration step, so no fairness metric is calculated in the clean
+specification step, so no fairness metric is calculated in the clean
 baseline below.
 
 ## 6. Clean training baseline before corruption

@@ -208,3 +208,25 @@ def test_rule_redundancy_matrix_identifies_identical_rules() -> None:
     )
 
     assert matrix.loc["first", "second"] == pytest.approx(1.0)
+
+
+def test_rule_redundancy_matrix_coerces_nullable_boolean_masks_with_na() -> None:
+    df = pd.DataFrame({"value": pd.Series([1, pd.NA, 3, 4], dtype="Int64")})
+
+    def first_check(frame: pd.DataFrame) -> pd.Series:
+        return frame["value"] > 2
+
+    def second_check(frame: pd.DataFrame) -> pd.Series:
+        return frame["value"] >= 3
+
+    matrix = rule_redundancy_matrix(
+        df,
+        RuleSet(
+            hard_rules=(
+                HardRule("first", "First threshold", first_check),
+                HardRule("second", "Equivalent threshold", second_check),
+            )
+        ),
+    )
+
+    assert matrix.loc["first", "second"] == pytest.approx(1.0)

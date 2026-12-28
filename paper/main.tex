@@ -25,7 +25,7 @@ that distinguishes batch-level schema rejection, record-level hard-rule
 quarantine, the weighted Normative Compliance Score (NCS), and a decoupled
 statistical alert channel. On the Taiwan Credit Default dataset
 (OpenML 42477; \(N=30{,}000\)),
-30 preregistered corruption batches show a significant partial Spearman
+30 corruption batches specified a priori show a significant partial Spearman
 association between NCS and clean-test \(\Delta F_1\), controlling for
 quarantine rate (\(\rho=-0.735892\), \(p=5.384\times10^{-6}\)), but not for
 \(\Delta\)PR-AUC (\(\rho=-0.199775\), \(p=0.298796\)). The weighted compliance
@@ -87,7 +87,7 @@ does and does not achieve.
   \item A hierarchical restriction architecture separating
   \(R_{\text{schema}}\), \(R_{\text{hard}}\), and \(R_{\text{soft}}\), with
   an alert channel \(\mathcal{A}\) that cannot modify deterministic outcomes.
-  \item A pre-registered Taiwan credit case study with controlled hard,
+  \item A Taiwan credit case study specified a priori with controlled hard,
   soft, and out-of-catalog corruption, a clean hold-out split, and multi-seed
   predictive and fairness reporting.
   \item An empirical assessment of predictive association, quarantine-only
@@ -262,10 +262,10 @@ implementation it is the larger of the across-group TPR and FPR ranges:
 \right\}.
 \]
 These are separate, post-hoc diagnostics. The case study audits predictions
-by \texttt{SEX}; \texttt{EDUCATION} was also preregistered as a protected
+by \texttt{SEX} and \texttt{EDUCATION} (both specified a priori as protected
 grouping attribute. The fairness metrics do not modify the normative score.
 
-\section{Experimental Protocol and Pre-Registered Safeguards}
+\section{Experimental Protocol and A Priori Safeguards}
 
 \subsection{Data and split}
 
@@ -294,7 +294,7 @@ without labels. Additional columns are permitted.
 \begin{table}[ht]
 \centering
 \footnotesize
-\caption{Pre-registered Taiwan credit rule catalog.}
+\caption{Taiwan credit rule catalog specified a priori.}
 \label{tab:rules}
 \begin{tabular}{@{}p{0.29\linewidth}p{0.59\linewidth}p{0.09\linewidth}@{}}
 \toprule
@@ -342,11 +342,11 @@ on the same clean test partition. We report PR-AUC (average precision),
 ROC-AUC, and F1 at a 0.5 threshold. Quarantine is also reported separately
 for \(Y=0\) and \(Y=1\).
 
-The pre-registered safeguards are: freeze rules and weights before
+The a priori safeguards are: freeze rules and weights before
 corruption; split before corruption; use Pandera only as a development-test
 oracle; include corruption outside the rule catalog; and report stratified
 quarantine over ten seeds. LogisticRegression is an additional exploratory,
-post-hoc family comparison and does not replace the pre-registered
+post-hoc family comparison and does not replace the a priori
 HistGradientBoosting results.
 
 \section{Results and Discussion}
@@ -397,7 +397,7 @@ color encodes \(Q\); the partial correlations control for \(Q\). Positive
 
 \subsection{H2: quarantine filtering and model-family comparison}
 
-Table~\ref{tab:hgb} reports the preregistered HistGradientBoosting
+Table~\ref{tab:hgb} reports the HistGradientBoosting
 A/B/C results, with mean and sample standard deviation over ten seeds. In
 scenario B, \(Q=0.100000\pm0.000000\),
 \(Q_{Y=0}=0.100016\pm0.000689\), and
@@ -408,7 +408,7 @@ matched in this experiment.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\caption{Pre-registered HistGradientBoosting results (mean \(\pm\) sample SD, \(n=10\)).}
+\caption{HistGradientBoosting results (mean \(\pm\) sample SD, \(n=10\)).}
 \label{tab:hgb}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -498,7 +498,7 @@ multiplicatively by an independent \(\epsilon_k\sim\mathcal{U}(-0.25,0.25)\)
 and compare each perturbed NCS ranking with the base ranking. The saved
 summary is median \(\rho=1.000000\), fifth percentile
 \(\rho=0.999555\), minimum \(\rho=0.998665\), and mean
-\(\rho=0.999878\). The median and fifth percentile exceed the preregistered
+\(\rho=0.999878\). The median and fifth percentile exceed the a priori
 stability threshold of 0.85.
 
 The redundancy matrix is computed as pairwise Pearson correlation between
@@ -555,8 +555,31 @@ limited number of model families. The 30-batch H1 analysis is not a
 population-level guarantee; the non-significant PR-AUC result and lack of
 quarantine recovery constrain the claims. The logistic comparison is
 exploratory. The fairness quantities are group disparity summaries for
-preregistered attributes, not causal estimates or normative determinations.
+attributes specified a priori, not causal estimates or normative determinations.
 Weights encode expert judgments and are not learned from outcomes.
+
+For \texttt{EDUCATION} (original codes, 10 seeds, HGB), demographic parity (DP)
+is \(0.149\pm0.003\) (A), \(0.136\pm0.003\) (B), and \(0.137\pm0.004\) (C),
+while equalized odds (EO) is undefined because \texttt{EDUCATION}=0 has
+\(n=2\) and zero true positives in the test partition. In post-hoc sensitivity
+analyses grouping \(\{0,4,5,6\}\) into \emph{other} (\(n=82\), 5 positives),
+DP is \(0.132\pm0.014\) (A), \(0.092\pm0.021\) (B), and \(0.093\pm0.015\) (C),
+with EO of \(0.341\pm0.094\) (A), \(0.302\pm0.105\) (B), and \(0.259\pm0.106\)
+(C). Restricting DP to the three large groups \(\{1,2,3\}\) yields
+\(0.063\pm0.003\) (A), \(0.057\pm0.002\) (B), and \(0.057\pm0.005\) (C)---all
+below \(0.10\). Thus, the grouped gap is driven by the small \emph{other} group
+and EO is inconclusive (each positive case shifts TPR by 20 percentage points).
+Differences in DP across A, B, and C are reported descriptively and do not
+imply fairness improvement.
+
+For the Benford detector across the 30 batches, the fixed threshold
+\(\mathrm{MAD}>0.015\) triggers \(29/30\) times on \texttt{PAY\_AMT1} and
+\(30/30\) times on \texttt{PAY\_AMT2} and \texttt{PAY\_AMT3} (\(0/30\) on
+\texttt{PAY\_AMT4--6}). Under relative calibration
+\(\Delta\mathrm{MAD}>0.005\), all six columns trigger \(0/30\) times. The
+threshold \(0.005\) is a heuristic choice and failed to detect the corruption
+injected into \texttt{PAY\_AMT1}; it is retained without post-hoc tuning and
+reported as a limitation.
 
 Future work should evaluate time-indexed restrictions and temporal drift,
 text and multimodal artifacts, modular rule catalogs representing changing

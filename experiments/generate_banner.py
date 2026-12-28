@@ -60,10 +60,10 @@ def generate_banner() -> Path:
     ax.text(
         6.4,
         3.92,
-        "A Cross-Cutting Control & Auditing Layer for "
-        "Data Integrity and Model Governance",
+        "A Cross-Cutting Control & Auditing Layer for Data Integrity,\n"
+        "Quarantine (Q), Weighted Compliance (NCS), and Model Governance",
         color=TEXT_MUTED,
-        fontsize=14.5,
+        fontsize=13.5,
         ha="center",
         va="center",
         fontfamily="DejaVu Sans",

@@ -38,47 +38,73 @@ def _validate_threshold(threshold: float, name: str) -> None:
         raise ValueError(f"{name} must be finite and greater than zero")
 
 
+def compute_benford_mad(
+    series: pd.Series, column: str
+) -> tuple[float, int, dict[str, int]]:
+    """Compute first-significant-digit Nigrini MAD for positive finite values."""
+    values = _numeric_values(series, column)
+    positive_values = values[values > 0]
+    n_valid = int(positive_values.size)
+    if n_valid == 0:
+        return (
+            float(np.nan),
+            0,
+            {str(digit): 0 for digit in range(1, 10)},
+        )
+    expected = np.log10(1.0 + 1.0 / np.arange(1, 10))
+    counts = np.zeros(9, dtype=np.int64)
+    for value in positive_values:
+        scientific = np.format_float_scientific(
+            value,
+            unique=True,
+            trim="-",
+        )
+        leading_digit = int(scientific[0])
+        counts[leading_digit - 1] += 1
+    observed = counts / n_valid
+    mad = float(np.mean(np.abs(observed - expected)))
+    first_digit_counts = {
+        str(digit): int(counts[digit - 1]) for digit in range(1, 10)
+    }
+    return mad, n_valid, first_digit_counts
+
+
 @dataclass(frozen=True, slots=True)
 class NigriniBenfordDetector:
-    """Measure first-significant-digit conformity using Nigrini MAD."""
+    """Measure first-significant-digit conformity using Nigrini MAD.
+
+    When ``baseline_mad`` is supplied, alerts also track relative drift
+    ``delta_mad = abs(mad - baseline_mad[column])`` and trigger when
+    ``delta_mad > delta_threshold`` instead of relying solely on fixed
+    absolute conformity bands. Note that ``delta_threshold = 0.005`` is a
+    heuristic relative calibration choice against the clean baseline.
+    """
 
     columns: Sequence[str]
     threshold: float = 0.015
+    baseline_mad: dict[str, float] | None = None
+    delta_threshold: float = 0.005
 
     def __post_init__(self) -> None:
         if not self.columns or any(not column for column in self.columns):
             raise ValueError("At least one non-empty column name is required")
         _validate_threshold(self.threshold, "threshold")
+        _validate_threshold(self.delta_threshold, "delta_threshold")
         object.__setattr__(self, "columns", tuple(self.columns))
 
     def __call__(self, df: pd.DataFrame) -> list[StatisticalAlert]:
         """Return one first-digit MAD alert for each configured column."""
         columns = _validate_columns(self.columns, df)
         alerts: list[StatisticalAlert] = []
-        expected = np.log10(1.0 + 1.0 / np.arange(1, 10))
 
         for column in columns:
-            values = _numeric_values(df[column], column)
-            positive_values = values[values > 0]
-            n_valid = int(positive_values.size)
+            mad, n_valid, first_digit_counts = compute_benford_mad(df[column], column)
+            delta_mad: float | None = None
 
             if n_valid == 0:
-                mad = float(np.nan)
                 conformity_band = "undefined"
                 is_triggered = False
-                first_digit_counts = {str(digit): 0 for digit in range(1, 10)}
             else:
-                counts = np.zeros(9, dtype=np.int64)
-                for value in positive_values:
-                    scientific = np.format_float_scientific(
-                        value,
-                        unique=True,
-                        trim="-",
-                    )
-                    leading_digit = int(scientific[0])
-                    counts[leading_digit - 1] += 1
-                observed = counts / n_valid
-                mad = float(np.mean(np.abs(observed - expected)))
                 if mad < 0.006:
                     conformity_band = "close"
                 elif mad < 0.012:
@@ -87,11 +113,27 @@ class NigriniBenfordDetector:
                     conformity_band = "marginally_acceptable"
                 else:
                     conformity_band = "nonconformity"
-                is_triggered = bool(mad > self.threshold)
-                first_digit_counts = {
-                    str(digit): int(counts[digit - 1])
-                    for digit in range(1, 10)
-                }
+
+                if (
+                    self.baseline_mad is not None
+                    and column in self.baseline_mad
+                    and math.isfinite(self.baseline_mad[column])
+                ):
+                    delta_mad = float(abs(mad - self.baseline_mad[column]))
+                    is_triggered = bool(delta_mad > self.delta_threshold)
+                else:
+                    is_triggered = bool(mad > self.threshold)
+
+            details: dict[str, object] = {
+                "column": column,
+                "conformity_band": conformity_band,
+                "n_valid": n_valid,
+                "first_digit_counts": first_digit_counts,
+            }
+            if delta_mad is not None:
+                details["delta_mad"] = delta_mad
+            if self.baseline_mad is not None and column in self.baseline_mad:
+                details["baseline_mad"] = float(self.baseline_mad[column])
 
             alerts.append(
                 StatisticalAlert(
@@ -99,12 +141,7 @@ class NigriniBenfordDetector:
                     metric_name=f"{column}_first_digit_mad",
                     value=mad,
                     is_triggered=is_triggered,
-                    details={
-                        "column": column,
-                        "conformity_band": conformity_band,
-                        "n_valid": n_valid,
-                        "first_digit_counts": first_digit_counts,
-                    },
+                    details=details,
                 )
             )
         return alerts

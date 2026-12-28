@@ -12,20 +12,29 @@ def _validate_mask(
     mask: pd.Series,
     expected_index: pd.Index,
     rule_name: str,
-) -> None:
-    """Validate a boolean compliance or applicability mask."""
-    if str(mask.dtype) != "bool":
+) -> pd.Series:
+    """Validate and coerce a boolean (including nullable) mask to numpy bool."""
+    if not pd.api.types.is_bool_dtype(mask.dtype):
         raise ValueError(
             f"Mask returned by rule '{rule_name}' must have boolean dtype"
-        )
-    if bool(mask.isna().any()):
-        raise ValueError(
-            f"Mask returned by rule '{rule_name}' must not contain null values"
         )
     if not mask.index.equals(expected_index):
         raise ValueError(
             f"Mask returned by rule '{rule_name}' must align with the input index"
         )
+    if str(mask.dtype) != "bool":
+        return pd.Series(
+            mask.fillna(False).to_numpy(dtype=bool),
+            index=expected_index,
+            dtype=bool,
+        )
+    if bool(mask.isna().any()):
+        return pd.Series(
+            mask.fillna(False).to_numpy(dtype=bool),
+            index=expected_index,
+            dtype=bool,
+        )
+    return mask
 
 
 def evaluate(
@@ -81,8 +90,9 @@ def evaluate(
     violations: list[Violation] = []
 
     for hard_rule in rule_set.hard_rules:
-        compliance_mask = hard_rule.check(df)
-        _validate_mask(compliance_mask, df.index, hard_rule.name)
+        compliance_mask = _validate_mask(
+            hard_rule.check(df), df.index, hard_rule.name
+        )
         violated_mask = ~compliance_mask
         quarantine_mask |= violated_mask
         for row_index in df.index[violated_mask]:
@@ -107,9 +117,13 @@ def evaluate(
     if len(surviving) > 0:
         surviving_index = surviving.index
         for soft_rule in rule_set.soft_rules:
-            applicable_mask, compliant_mask = soft_rule.check(surviving)
-            _validate_mask(applicable_mask, surviving_index, soft_rule.name)
-            _validate_mask(compliant_mask, surviving_index, soft_rule.name)
+            raw_applicable, raw_compliant = soft_rule.check(surviving)
+            applicable_mask = _validate_mask(
+                raw_applicable, surviving_index, soft_rule.name
+            )
+            compliant_mask = _validate_mask(
+                raw_compliant, surviving_index, soft_rule.name
+            )
 
             applicable_count = int(applicable_mask.sum())
             if applicable_count == 0:

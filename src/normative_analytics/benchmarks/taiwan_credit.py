@@ -11,6 +11,7 @@ from normative_analytics.alerts.statistical import (
     ECODOutlierDetector,
     NigriniBenfordDetector,
     WassersteinDriftDetector,
+    compute_benford_mad,
 )
 from normative_analytics.types import (
     HardRule,
@@ -119,6 +120,15 @@ def load_taiwan_credit(
     return train_df, test_df
 
 
+def _to_bool_series(mask: pd.Series, index: pd.Index) -> pd.Series:
+    """Convert a possibly nullable boolean Series to strict numpy bool."""
+    return pd.Series(
+        mask.fillna(False).to_numpy(dtype=bool),
+        index=index,
+        dtype=bool,
+    )
+
+
 def build_taiwan_credit_ruleset() -> RuleSet:
     """Build the frozen schema, hard, and soft Taiwan credit rule catalog."""
     required_columns = set(TAIWAN_CREDIT_FEATURES)
@@ -144,26 +154,35 @@ def build_taiwan_credit_ruleset() -> RuleSet:
         HardRule(
             name="hard_positive_limit_bal",
             description="Credit limit must be non-null and strictly positive.",
-            check=lambda df: df["LIMIT_BAL"].notna() & (df["LIMIT_BAL"] > 0),
+            check=lambda df: _to_bool_series(
+                df["LIMIT_BAL"].notna() & (df["LIMIT_BAL"] > 0), df.index
+            ),
         ),
         HardRule(
             name="hard_adult_age",
             description="Age must be non-null and between 18 and 120 inclusive.",
-            check=lambda df: df["AGE"].notna()
-            & df["AGE"].between(18, 120, inclusive="both"),
+            check=lambda df: _to_bool_series(
+                df["AGE"].notna() & df["AGE"].between(18, 120, inclusive="both"),
+                df.index,
+            ),
         ),
         HardRule(
             name="hard_non_negative_payments",
             description="All six payment amounts must be non-null and non-negative.",
-            check=lambda df: df.loc[:, list(_BENFORD_COLUMNS)].notna().all(axis=1)
-            & df.loc[:, list(_BENFORD_COLUMNS)].ge(0).all(axis=1),
+            check=lambda df: _to_bool_series(
+                df.loc[:, list(_BENFORD_COLUMNS)].notna().all(axis=1)
+                & df.loc[:, list(_BENFORD_COLUMNS)].ge(0).all(axis=1),
+                df.index,
+            ),
         ),
         HardRule(
             name="hard_valid_sex_domain",
             description=(
                 "SEX must be non-null and belong to the registered {1, 2} domain."
             ),
-            check=lambda df: df["SEX"].notna() & df["SEX"].isin([1, 2]),
+            check=lambda df: _to_bool_series(
+                df["SEX"].notna() & df["SEX"].isin([1, 2]), df.index
+            ),
         ),
     )
 
@@ -174,7 +193,7 @@ def build_taiwan_credit_ruleset() -> RuleSet:
             weight=1.0,
             check=lambda df: (
                 pd.Series(True, index=df.index, dtype=bool),
-                df["EDUCATION"].isin([1, 2, 3, 4]),
+                _to_bool_series(df["EDUCATION"].isin([1, 2, 3, 4]), df.index),
             ),
         ),
         SoftRule(
@@ -183,7 +202,7 @@ def build_taiwan_credit_ruleset() -> RuleSet:
             weight=1.0,
             check=lambda df: (
                 pd.Series(True, index=df.index, dtype=bool),
-                df["MARRIAGE"].isin([1, 2, 3]),
+                _to_bool_series(df["MARRIAGE"].isin([1, 2, 3]), df.index),
             ),
         ),
         SoftRule(
@@ -191,8 +210,8 @@ def build_taiwan_credit_ruleset() -> RuleSet:
             description="BILL_AMT1 must not exceed 1.5 times LIMIT_BAL.",
             weight=2.5,
             check=lambda df: (
-                df["LIMIT_BAL"] > 0,
-                df["BILL_AMT1"] <= 1.5 * df["LIMIT_BAL"],
+                _to_bool_series(df["LIMIT_BAL"] > 0, df.index),
+                _to_bool_series(df["BILL_AMT1"] <= 1.5 * df["LIMIT_BAL"], df.index),
             ),
         ),
         SoftRule(
@@ -203,8 +222,11 @@ def build_taiwan_credit_ruleset() -> RuleSet:
             ),
             weight=3.0,
             check=lambda df: (
-                df["BILL_AMT2"] > 0,
-                (df["PAY_0"] <= 0) | (df["PAY_AMT1"] < df["BILL_AMT2"]),
+                _to_bool_series(df["BILL_AMT2"] > 0, df.index),
+                _to_bool_series(
+                    (df["PAY_0"] <= 0) | (df["PAY_AMT1"] < df["BILL_AMT2"]),
+                    df.index,
+                ),
             ),
         ),
         SoftRule(
@@ -215,8 +237,8 @@ def build_taiwan_credit_ruleset() -> RuleSet:
             ),
             weight=3.5,
             check=lambda df: (
-                df["PAY_2"] >= 1,
-                df["PAY_0"] <= df["PAY_2"] + 1,
+                _to_bool_series(df["PAY_2"] >= 1, df.index),
+                _to_bool_series(df["PAY_0"] <= df["PAY_2"] + 1, df.index),
             ),
         ),
     )
@@ -238,8 +260,15 @@ def build_taiwan_credit_alert_detectors(
     limits are assigned in discrete tiers; BILL_AMT columns are excluded
     because balances can be negative (credit balances) as well as positive.
     """
+    baseline_mad = {
+        column: compute_benford_mad(reference_df[column], column)[0]
+        for column in _BENFORD_COLUMNS
+    }
     return [
-        NigriniBenfordDetector(columns=_BENFORD_COLUMNS),
+        NigriniBenfordDetector(
+            columns=_BENFORD_COLUMNS,
+            baseline_mad=baseline_mad,
+        ),
         WassersteinDriftDetector(
             reference_df=reference_df,
             columns=_WASSERSTEIN_COLUMNS,

@@ -76,6 +76,11 @@ For every soft rule $k\in R_{\text{soft}}$ and surviving record $i\in U$:
 - $a_{i,k}\in\{0,1\}$ indicates whether rule $k$ applies to record $i$.
 - $c_{i,k}\in\{0,1\}$ indicates whether record $i$ satisfies rule $k$.
 
+**Null-value semantics:** Boolean masks returned by rule predicates may use nullable pandas `boolean` dtype (`pd.BooleanDtype`). Any missing (`pd.NA` / `NaN`) entry is deterministically coerced to `False` in both `engine.evaluate(...)` and `metrics.rule_redundancy_matrix(...)`:
+- In an **applicability mask**, null means *not applicable* ($a_{i,k}=0$).
+- In a **compliance mask** (hard or soft), null means *non-compliant* ($c_{i,k}=0$, triggering quarantine for hard rules or penalizing $p_k$ for applicable soft rules).
+Non-boolean dtypes (e.g., `int`, `float`, `object`) and misaligned indices continue to raise `ValueError`.
+
 The set of applicable soft rules is:
 
 $$
@@ -162,7 +167,7 @@ When artifact $X$ contains model predictions $\hat Y$ segmented by protected att
 
 Every empirical validation of this framework must satisfy five controls:
 
-1. **Pre-registered freezing:** Define $\mathcal R$ and $w_k$ under version control before implementing synthetic corruption generators.
+1. **A priori freezing:** Define $\mathcal R$ and $w_k$ under version control before implementing synthetic corruption generators.
 2. **Pre-corruption partition:** Separate the clean test set $D_{\text{test}}$ before injecting failures.
 3. **Software verification oracle:** Use Pandera only in development tests to verify exact deterministic-rule execution.
 4. **Unmodeled blind-spot injection:** Include controlled failures outside $\mathcal R$ to measure coverage honestly.

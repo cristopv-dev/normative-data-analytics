@@ -4,16 +4,14 @@
 
 # Normative Data Analytics
 
-**A reproducible framework for auditing whether structured data and model outputs satisfy explicit schema, logical, and statistical constraints.**
+**A Cross-Cutting Control & Auditing Layer for Data Integrity, Quarantine (Q), Weighted Compliance (NCS), and Model Governance.**
 
 <p>
   <a href="https://orcid.org/0009-0007-5506-0763"><img src="https://img.shields.io/badge/ORCID-0009--0007--5506--0763-A6CE39?logo=orcid&logoColor=white" alt="ORCID"></a>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code%20License-Apache%202.0-38BDF8" alt="Code License"></a>
   <a href="paper/LICENSE-PAPER.md"><img src="https://img.shields.io/badge/Paper%20License-CC%20BY--NC--ND%204.0-10B981" alt="Paper License"></a>
-  <a href="https://doi.org/10.5281/zenodo.25704908"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25704908.svg" alt="DOI"></a>
-  <img src="https://img.shields.io/badge/Tests-passing-10B981" alt="Tests">
-  <img src="https://img.shields.io/badge/Type%20Checking-mypy%20strict-38BDF8" alt="Type Checking">
+  <a href="https://github.com/cristopv-dev/normative-data-analytics/actions/workflows/ci.yml"><img src="https://github.com/cristopv-dev/normative-data-analytics/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 <p>
@@ -26,7 +24,7 @@
 
 </div>
 
-The operator
+Normative Data Analytics is a Python framework that audits structured datasets and model outputs against explicit schema, hard, and soft rules before or alongside machine-learning pipelines. Rather than collapsing data quality into a single pass/fail flag, it separates batch rejection, record-level quarantine ($Q$), weighted soft-rule compliance ($\mathrm{NCS}$), traceable violations ($\mathcal{V}$), and a decoupled statistical alert channel ($\mathcal{A}$).
 
 $$
 \Phi(X, \mathcal{R}) \longrightarrow (Q, \mathrm{NCS}, \mathcal{V}, \mathcal{A})
@@ -34,21 +32,40 @@ $$
 
 $$
 Q=\frac{1}{N}\sum_{i=1}^{N}q_i
-$$
-
-$$
+\qquad\qquad
 \mathrm{NCS}=
 \frac{\sum_{k\in K_{\mathrm{app}}}w_kp_k}
 {\sum_{k\in K_{\mathrm{app}}}w_k}
 $$
 
-reports hard-rule quarantine $Q$, a weighted Normative Compliance Score (NCS),
-traceable deterministic violations $\mathcal{V}$, and a separate,
-non-blocking statistical alert channel $\mathcal{A}$. Schema failure rejects
-the batch; hard violations quarantine records; soft-rule failures reduce $NCS$.
-Statistical alerts never alter deterministic results.
+## Executive Summary of Findings (`v1.1.0`)
 
-## Operator flow
+| Hypothesis | Verdict | Key Evidence (Taiwan Credit, OpenML 42477, $N = 30{,}000$) |
+|---|---|---|
+| **H1:** NCS tracks degradation beyond $Q$ | **Partial / No weighting advantage** | Partial $\rho(\mathrm{NCS}, \Delta F_1 \mid Q) = -0.736$ ($p < 0.001$), but $\rho(\mathrm{NCS}, P_{\text{unweighted}}) = 0.981$ and the 95% bootstrap CI for $\rho_{\text{NCS}} - \rho_{\text{unweighted}}$ is $[-0.081, 0.045]$. Controlling for `soft_high_rate` drops partial $\rho$ to $-0.323$ ($p = 0.087$). |
+| **H2:** Hard quarantine recovers predictive performance | **Refuted** | Filtering $R_{\text{hard}}$ failures (Scenario C) did **not** recover above corrupted Scenario B in either `HistGradientBoosting` ($F_1$: $0.452 \to 0.450$) or `LogisticRegression` ($F_1$: $0.241 \to 0.236$). |
+| **H3:** Weighted NCS ranking is stable | **Confirmed locally, sensitive under Dirichlet** | Local $\pm 25\%$ perturbation: median $\rho = 1.000$, P5 $= 1.000$ ($0.9996$). Dirichlet($\mathbf{1}_K$) stress test: median $\rho = 0.975$, P5 $= 0.702$. |
+
+## Quickstart
+
+```python
+import pandas as pd
+from normative_analytics.engine import evaluate
+from normative_analytics.benchmarks.taiwan_credit import (
+    build_taiwan_credit_ruleset,
+    build_taiwan_credit_alert_detectors,
+    load_taiwan_credit,
+)
+
+train_df, test_df = load_taiwan_credit()
+ruleset = build_taiwan_credit_ruleset()
+detectors = build_taiwan_credit_alert_detectors(reference_df=train_df)
+
+result = evaluate(test_df, ruleset, detectors)
+print(f"rejected={result.rejected}, Q={result.q:.3f}, NCS={result.ncs:.3f}")
+```
+
+## Operator Flow
 
 ```mermaid
 flowchart LR
@@ -67,98 +84,63 @@ flowchart LR
     Q --> OUT
 ```
 
-## Taiwan Credit Default case study
+## Taiwan Credit Default Case Study
 
-The frozen case study uses OpenML dataset 42477 (30,000 records), split
-stratified 80/20 before corruption (24,000 training and 6,000 clean test
-records). All detectors are referenced to the clean training partition. The
-test partition is never corrupted. The clean training baseline has $Q=0$
-and $\mathrm{NCS}=0.9890764935790061$.
+The case study uses OpenML dataset 42477 (30,000 records), split stratified 80/20 before corruption (24,000 training and 6,000 clean test records). The clean training baseline has $Q = 0.000$ and $\mathrm{NCS} = 0.989$.
 
-### H1: partial Spearman association across 30 corruption batches
+### H1: Partial Spearman Association (30 Factorial Batches)
 
-Predictive degradation is defined as clean-test metric minus corrupted-model
-metric; positive values therefore indicate a larger performance drop. Partial
-Spearman correlations control for quarantine rate $Q$.
-
-| Degradation outcome | Compliance measure | Partial $\rho$ | $p$-value |
+| Degradation outcome | Measure / Control | Partial $\rho$ | $p$-value |
 |---|---|---:|---:|
-| $\Delta F_1$ | Weighted $NCS$ | -0.735891823 | 0.000005384 |
-| $\Delta F_1$ | Unweighted rule mean | -0.729212995 | 0.000007219 |
-| $\Delta\text{PR-AUC}$ | Weighted $NCS$ | -0.199774814 | 0.298796239 |
-| $\Delta\text{PR-AUC}$ | Unweighted rule mean | -0.166788422 | 0.387173338 |
+| $\Delta F_1$ | Weighted NCS (ctrl $Q$) | -0.736 | <0.001 |
+| $\Delta F_1$ | Unweighted mean (ctrl $Q$) | -0.729 | <0.001 |
+| $\Delta F_1$ | Weighted NCS (ctrl `soft_high_rate`) | -0.323 | 0.087 |
+| $\Delta$ PR-AUC | Weighted NCS (ctrl $Q$) | -0.200 | 0.299 |
+| $\Delta$ PR-AUC | Unweighted mean (ctrl $Q$) | -0.167 | 0.387 |
 
-The association with $\Delta F_1$ is statistically significant under the
-reported test; the $\Delta\text{PR-AUC}$ associations are not.
+### H2: A/B/C Predictive Performance (10 Seeds, Mean ± SD)
 
-### H2: A/B/C predictive performance
-
-Values are mean $\pm$ sample standard deviation over 10 seeds. PR-AUC is
-average precision; F1 uses a $0.5$ classification threshold. Test data is the
-same clean hold-out partition for every scenario and model.
-
-| Model | Scenario | PR-AUC | ROC-AUC | F1 |
+| Model | Scenario | PR-AUC | ROC-AUC | F1 (0.5) |
 |---|---|---:|---:|---:|
-| HistGradientBoosting | A: Clean | 0.551020 $\pm$ 0.002378 | 0.776940 $\pm$ 0.000985 | 0.467846 $\pm$ 0.004624 |
-| HistGradientBoosting | B: Corrupted | 0.549197 $\pm$ 0.002512 | 0.774083 $\pm$ 0.001342 | 0.452443 $\pm$ 0.004411 |
-| HistGradientBoosting | C: Quarantine filtered | 0.547754 $\pm$ 0.003418 | 0.772807 $\pm$ 0.002634 | 0.450381 $\pm$ 0.005499 |
-| LogisticRegression (post-hoc) | A: Clean | 0.493901 $\pm$ 0.000000 | 0.707636 $\pm$ 0.000000 | 0.355307 $\pm$ 0.000000 |
-| LogisticRegression (post-hoc) | B: Corrupted | 0.473705 $\pm$ 0.001240 | 0.696092 $\pm$ 0.000757 | 0.240733 $\pm$ 0.005524 |
-| LogisticRegression (post-hoc) | C: Quarantine filtered | 0.470897 $\pm$ 0.002021 | 0.695675 $\pm$ 0.001124 | 0.236487 $\pm$ 0.002772 |
+| HistGradientBoosting | A: Clean | 0.551 ± 0.002 | 0.777 ± 0.001 | 0.468 ± 0.005 |
+| HistGradientBoosting | B: Corrupted | 0.549 ± 0.003 | 0.774 ± 0.001 | 0.452 ± 0.004 |
+| HistGradientBoosting | C: Quarantine filtered | 0.548 ± 0.003 | 0.773 ± 0.003 | 0.450 ± 0.005 |
+| LogisticRegression (post-hoc) | A: Clean | 0.494 ± 0.000 | 0.708 ± 0.000 | 0.355 ± 0.000 |
+| LogisticRegression (post-hoc) | B: Corrupted | 0.474 ± 0.001 | 0.696 ± 0.001 | 0.241 ± 0.006 |
+| LogisticRegression (post-hoc) | C: Quarantine filtered | 0.471 ± 0.002 | 0.696 ± 0.001 | 0.236 ± 0.003 |
 
-The fixed A/B/C corruption configuration yields $Q=0.1$. Across seeds,
-$Q_{Y=0}=0.100016\pm0.000689$ and
-$Q_{Y=1}=0.099943\pm0.002426$. Quarantining hard-rule violations alone did
-not recover performance: scenario C remained below B for both model families.
-This result motivates reporting $(Q,\mathrm{NCS})$ together; $Q$ does not
-measure residual soft-rule violations or corruption outside the rule catalog.
+### Fairness (`EDUCATION`) and Statistical Alert Limitations
 
-### H3: weight sensitivity
-
-Across 500 multiplicative weight perturbations with $\delta=0.25$ and
-seed 42, Spearman ranking correlations against the base $NCS$ ranking had
-median 1.000000, fifth percentile 0.999555, minimum 0.998665, and mean
-0.999878.
+- **`EDUCATION` (original codes):** Across 10 seeds (HGB), `DP` is `0.149 ± 0.003` (A), `0.136 ± 0.003` (B), and `0.137 ± 0.004` (C); **`EO` is undefined (`null`)** because group `EDUCATION = 0` has $n = 2$ and $0$ true positives ($Y = 1$) in `test_df`.
+- **`EDUCATION` (post-hoc / exploratory analyses, 10 seeds):** Grouping `{0, 4, 5, 6}` into `"other"` ($n = 82$, 5 positives) yields `DP` of `0.132 ± 0.014` (A), `0.092 ± 0.021` (B), and `0.093 ± 0.015` (C), and `EO` of `0.341 ± 0.094` (A), `0.302 ± 0.105` (B), and `0.259 ± 0.106` (C). Restricting `DP` to the three large groups `{1, 2, 3}` yields **`0.063 ± 0.003` (A)**, **`0.057 ± 0.002` (B)**, and **`0.057 ± 0.005` (C)** — all below `0.10`. Thus, the grouped gap is driven by `"other"`, and `EO` is **inconclusive** (each positive case shifts TPR by 20 percentage points). Differences in `DP` across A, B, and C are reported descriptively and do **not** imply fairness improvement.
+- **Benford relative calibration ($\Delta\mathrm{MAD}$):** Across the 30 batches, fixed `MAD > 0.015` triggers `29/30` on `PAY_AMT1` and `30/30` on `PAY_AMT2` and `PAY_AMT3` (`0/30` on `PAY_AMT4..6`). With `delta_mad > 0.005`, all six columns trigger **`0/30`**. The threshold `0.005` is a **heuristic** calibration choice and did **not** detect the corruption injected into `PAY_AMT1`; it is reported as a limitation and is not tuned post-hoc.
 
 ## Figures
 
 | Figure | Preview |
 |---|---|
 | H1: NCS and predictive degradation | ![NCS versus degradation](paper/figures/fig1_h1_ncs_vs_degradation.png) |
-| H2: A/B/C model-family comparison | ![A/B/C model-family comparison](paper/figures/fig2_h2_abc_comparison.png) |
-| H3: Monte Carlo stability and rule redundancy | ![Monte Carlo stability and redundancy](paper/figures/fig3_h3_monte_carlo_stability.png) |
+| H2: Paired per-seed differences vs Clean A | ![A/B/C paired comparison](paper/figures/fig2_h2_abc_comparison.png) |
+| H3: Monte Carlo stability and 4×4 rule redundancy | ![Monte Carlo stability and redundancy](paper/figures/fig3_h3_monte_carlo_stability.png) |
 
-Vector PDF versions are in [`paper/figures/`](paper/figures/). Experimental
-tables are stored in [`data/processed/`](data/processed/), including the
-30-batch results, 10-seed results, model-family comparison, summary metrics,
-and rule redundancy matrix.
+Vector PDF versions are in [`paper/figures/`](paper/figures/). Pre-computed tables are in [`data/processed/`](data/processed/).
 
-## Installation and reproduction
+## Installation and Reproduction
 
 Requirements: Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --extra dev
-make test
+uv run pytest -m "not integration"
 uv run python experiments/run_taiwan_credit_benchmark.py
-```
-
-The OpenML loader uses `data/raw/` as its local cache. The test partition is
-split before corruption and remains clean. To reproduce the exploratory
-model-family comparison and publication figures:
-
-```bash
 uv run python experiments/run_model_family_comparison.py
 uv run python experiments/generate_figures.py
 ```
 
-The model-family comparison is post-hoc and does not replace the
-pre-registered HistGradientBoosting benchmark or its specification.
-
-## Project documentation
+## Project Documentation
 
 - [Formal framework specification](docs/FRAMEWORK_SPEC.md)
-- [Taiwan case-study preregistration](docs/CASE_STUDY_01_SPEC.md)
+- [Taiwan case-study specification](docs/CASE_STUDY_01_SPEC.md)
 - [Academic manuscript](paper/main.tex)
 
 ## License & Citation

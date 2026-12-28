@@ -45,12 +45,12 @@ def _save_figure(figure: Any, stem: str) -> None:
 
 
 def _generate_h1_figure(batch_results: pd.DataFrame) -> None:
-    fig = plt.figure(figsize=(13.2, 5.3))
+    fig = plt.figure(figsize=(14.4, 5.5))
     grid = fig.add_gridspec(
         1,
         3,
         width_ratios=(1.0, 1.0, 0.045),
-        wspace=0.32,
+        wspace=0.46,
     )
     axes = (fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1]))
     plots = (
@@ -103,61 +103,90 @@ def _generate_h1_figure(batch_results: pd.DataFrame) -> None:
 
 
 def _generate_h2_figure(family_results: pd.DataFrame) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.2))
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 5.4))
     family_colors = ("#276FBF", "#F28E2B")
     metric_specs = (
-        ("pr_auc", "PR-AUC"),
-        ("f1", "F1 at threshold 0.5"),
+        ("pr_auc", "Δ PR-AUC (Scenario − Clean A)"),
+        ("f1", "Δ F1 at threshold 0.5 (Scenario − Clean A)"),
     )
-    x_positions = np.arange(len(_SCENARIO_ORDER), dtype=np.float64)
-    bar_width = 0.34
+    compare_scenarios = ("B_corrupted_unfiltered", "C_quarantine_filtered")
+    compare_labels = ("B − A\n(Corrupted)", "C − A\n(Quarantine Filtered)")
+    x_positions = np.arange(len(compare_scenarios), dtype=np.float64)
+    offsets = (-0.12, 0.12)
+    t_crit_95_df9 = 2.2621571628540993  # Student t(0.975, df=9)
 
     for axis, (metric, label) in zip(axes, metric_specs, strict=True):
+        axis.axhline(0.0, color="#64748B", linestyle="--", linewidth=1.2, zorder=1)
         for family_index, (family, family_label) in enumerate(
             zip(_FAMILY_ORDER, _FAMILY_LABELS, strict=True)
         ):
-            means: list[float] = []
-            standard_deviations: list[float] = []
-            for scenario in _SCENARIO_ORDER:
-                values = family_results.loc[
+            clean = (
+                family_results.loc[
                     (family_results["model_family"] == family)
-                    & (family_results["scenario"] == scenario),
-                    metric,
+                    & (family_results["scenario"] == "A_clean_baseline"),
+                    ["seed", metric],
                 ]
-                if len(values) != 10:
+                .set_index("seed")[metric]
+                .sort_index()
+            )
+            means: list[float] = []
+            ci_half_widths: list[float] = []
+            for scenario in compare_scenarios:
+                scenario_vals = (
+                    family_results.loc[
+                        (family_results["model_family"] == family)
+                        & (family_results["scenario"] == scenario),
+                        ["seed", metric],
+                    ]
+                    .set_index("seed")[metric]
+                    .sort_index()
+                )
+                diffs = scenario_vals - clean
+                if len(diffs) != 10:
                     raise ValueError(
-                        f"Expected 10 seeds for {family}/{scenario}, got {len(values)}"
+                        f"Expected 10 paired seeds for {family}/{scenario}, "
+                        f"got {len(diffs)}"
                     )
-                means.append(float(values.mean()))
-                standard_deviations.append(float(values.std(ddof=1)))
-            offset = (family_index - 0.5) * bar_width
-            axis.bar(
-                x_positions + offset,
+                means.append(float(diffs.mean()))
+                se = float(diffs.std(ddof=1) / np.sqrt(len(diffs)))
+                ci_half_widths.append(float(t_crit_95_df9 * se))
+
+            axis.errorbar(
+                x_positions + offsets[family_index],
                 means,
-                width=bar_width,
-                yerr=standard_deviations,
-                capsize=3,
+                yerr=ci_half_widths,
+                fmt="o",
+                markersize=8,
+                capsize=5,
+                elinewidth=2.0,
                 color=family_colors[family_index],
                 label=family_label,
-                edgecolor="black",
-                linewidth=0.45,
+                zorder=3,
             )
-        axis.set_xticks(x_positions, _SCENARIO_LABELS)
+        axis.set_xticks(x_positions, compare_labels)
+        axis.set_xlim(-0.5, 1.5)
         axis.set_ylabel(label)
-        axis.set_title(f"{label}: mean ± SD across 10 seeds")
+        axis.set_title(
+            f"{metric.upper()}: paired difference vs Clean A (mean ± 95% CI)"
+        )
         axis.grid(axis="y", alpha=0.25)
 
-    fig.suptitle("H2: A/B/C predictive performance by model family", fontsize=12)
+    fig.suptitle(
+        "H2: Paired per-seed degradation vs Clean A (n = 10 seeds)\n"
+        "Values below 0 indicate lower performance than clean baseline; "
+        "C fails to recover above B",
+        fontsize=12,
+    )
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(
         handles,
         labels,
         loc="upper center",
-        bbox_to_anchor=(0.5, 0.92),
+        bbox_to_anchor=(0.5, 0.89),
         ncol=2,
         frameon=False,
     )
-    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.82))
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.80))
     _save_figure(fig, "fig2_h2_abc_comparison")
 
 
@@ -281,7 +310,12 @@ def _generate_h3_figure(
     histogram_axis.grid(axis="y", alpha=0.2)
 
     heatmap_axis = axes[1]
-    matrix = redundancy.to_numpy(dtype=np.float64)
+    # Filter to non-constant rules (rows/columns with finite variance)
+    non_constant_cols = [
+        col for col in redundancy.columns if redundancy[col].notna().any()
+    ]
+    filtered_redundancy = redundancy.loc[non_constant_cols, non_constant_cols]
+    matrix = filtered_redundancy.to_numpy(dtype=np.float64)
     masked_matrix = np.ma.masked_invalid(matrix)
     image = heatmap_axis.imshow(
         masked_matrix,
@@ -290,10 +324,13 @@ def _generate_h3_figure(
         vmax=1.0,
         aspect="auto",
     )
-    labels = [str(column) for column in redundancy.columns]
-    heatmap_axis.set_xticks(np.arange(len(labels)), labels, rotation=60, ha="right")
+    labels = [str(column) for column in filtered_redundancy.columns]
+    heatmap_axis.set_xticks(np.arange(len(labels)), labels, rotation=45, ha="right")
     heatmap_axis.set_yticks(np.arange(len(labels)), labels)
-    heatmap_axis.set_title("B. Pairwise rule-compliance correlation")
+    heatmap_axis.set_title(
+        f"B. Pairwise correlation ({len(labels)}×{len(labels)} "
+        "non-constant rules; constant rules omitted)"
+    )
     for row in range(matrix.shape[0]):
         for column in range(matrix.shape[1]):
             value = matrix[row, column]
@@ -304,7 +341,7 @@ def _generate_h3_figure(
                 annotation,
                 ha="center",
                 va="center",
-                fontsize=7,
+                fontsize=9,
                 color="black",
             )
     colorbar = fig.colorbar(image, ax=heatmap_axis, fraction=0.046, pad=0.04)

@@ -337,3 +337,22 @@ def test_alert_detector_receives_copy_of_survivors_only() -> None:
     assert result.q == pytest.approx(1 / 3)
     assert result.ncs == pytest.approx(1.0)
     assert len(result.alerts) == 1
+
+
+def test_nullable_boolean_mask_from_int64_na_quarantines_row() -> None:
+    df = pd.DataFrame(
+        {"age": pd.Series([25, pd.NA, 40], index=["r1", "r2", "r3"], dtype="Int64")},
+        index=["r1", "r2", "r3"],
+    )
+    rule_set = RuleSet(
+        hard_rules=(
+            HardRule("adult_age", "Age >= 18", lambda frame: frame["age"] >= 18),
+        ),
+    )
+
+    result = evaluate(df, rule_set)
+
+    assert not result.rejected
+    assert result.n_quarantined == 1
+    assert result.quarantine_mask is not None
+    assert result.quarantine_mask.tolist() == [False, True, False]

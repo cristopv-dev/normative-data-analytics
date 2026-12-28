@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import pearsonr, spearmanr
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 
@@ -26,7 +27,9 @@ from normative_analytics.benchmarks.taiwan_credit import (
 )
 from normative_analytics.engine import evaluate
 from normative_analytics.metrics import (
+    bootstrap_partial_spearman_diff,
     compute_unweighted_compliance,
+    dirichlet_weight_sensitivity,
     monte_carlo_weight_sensitivity,
     partial_spearman_correlation,
     rule_redundancy_matrix,
@@ -61,6 +64,8 @@ _MEASURE_COLUMNS = (
     "q_y1",
     "demographic_parity",
     "equalized_odds",
+    "education_demographic_parity",
+    "education_equalized_odds",
 )
 
 
@@ -124,6 +129,7 @@ def _class_quarantine_rates(
 def _fairness_metrics(
     probabilities: np.ndarray,
     test_df: pd.DataFrame,
+    attribute: str = "SEX",
 ) -> tuple[StatisticalAlert, StatisticalAlert]:
     """Audit clean-test predictions for demographic parity and equalized odds."""
     predictions = pd.Series(
@@ -131,7 +137,7 @@ def _fairness_metrics(
         index=test_df.index,
     )
     labels = test_df[TAIWAN_CREDIT_TARGET].astype(int)
-    protected_attribute = test_df["SEX"]
+    protected_attribute = test_df[attribute]
     demographic_parity = FairnessAuditor.audit_demographic_parity(
         predictions,
         protected_attribute,
@@ -148,7 +154,13 @@ def _fit_measure_and_audit(
     train_df: pd.DataFrame,
     test_df: pd.DataFrame,
     random_state: int,
-) -> tuple[dict[str, float], StatisticalAlert, StatisticalAlert]:
+) -> tuple[
+    dict[str, float],
+    StatisticalAlert,
+    StatisticalAlert,
+    StatisticalAlert,
+    StatisticalAlert,
+]:
     """Fit one model and return its predictive and fairness metrics."""
     features = list(TAIWAN_CREDIT_FEATURES)
     y_test = test_df[TAIWAN_CREDIT_TARGET].astype(int)
@@ -167,8 +179,9 @@ def _fit_measure_and_audit(
         "roc_auc": float(roc_auc_score(y_test, probabilities)),
         "f1": float(f1_score(y_test, predictions, zero_division=0)),
     }
-    demographic_parity, equalized_odds = _fairness_metrics(probabilities, test_df)
-    return metrics, demographic_parity, equalized_odds
+    sex_dp, sex_eo = _fairness_metrics(probabilities, test_df, "SEX")
+    edu_dp, edu_eo = _fairness_metrics(probabilities, test_df, "EDUCATION")
+    return metrics, sex_dp, sex_eo, edu_dp, edu_eo
 
 
 def _alert_record(alert: StatisticalAlert) -> dict[str, Any]:
@@ -206,6 +219,7 @@ def _run_h1_h3(
     batch_rows: list[dict[str, Any]] = []
     batch_compliances: list[dict[str, float]] = []
     quarantine_rates: list[float] = []
+    soft_high_rates: list[float] = []
     weighted_scores: list[float] = []
     unweighted_scores: list[float] = []
     delta_pr_auc: list[float] = []
@@ -223,6 +237,7 @@ def _run_h1_h3(
 
         batch_compliances.append(audit.rule_compliance)
         quarantine_rates.append(audit.q)
+        soft_high_rates.append(config.soft_high_rate)
         weighted_scores.append(audit.ncs)
         unweighted_scores.append(unweighted)
         delta_pr_auc.append(delta_pr)
@@ -266,22 +281,75 @@ def _run_h1_h3(
             degradation,
             quarantine_rates,
         )
+        soft_ctrl_rho, soft_ctrl_p = partial_spearman_correlation(
+            weighted_scores,
+            degradation,
+            soft_high_rates,
+        )
+        bootstrap_diff = bootstrap_partial_spearman_diff(
+            weighted_scores,
+            unweighted_scores,
+            degradation,
+            quarantine_rates,
+            n_boot=2000,
+            seed=42,
+        )
         correlations[metric_name] = {
             "weighted_ncs": {"rho": weighted_rho, "p_value": weighted_p},
             "unweighted_compliance": {
                 "rho": unweighted_rho,
                 "p_value": unweighted_p,
             },
+            "weighted_ncs_ctrl_soft_high_rate": {
+                "rho": soft_ctrl_rho,
+                "p_value": soft_ctrl_p,
+            },
+            "bootstrap_diff_ncs_minus_unweighted": bootstrap_diff,
         }
 
+    ncs_vs_unw_pearson = float(pearsonr(weighted_scores, unweighted_scores).statistic)
+    ncs_vs_unw_spearman = float(
+        spearmanr(weighted_scores, unweighted_scores).statistic
+    )
+    correlations["ncs_vs_unweighted"] = {
+        "pearson_r": ncs_vs_unw_pearson,
+        "spearman_rho": ncs_vs_unw_spearman,
+    }
+
     base_weights = {rule.name: rule.weight for rule in ruleset.soft_rules}
-    sensitivity = monte_carlo_weight_sensitivity(
+    sensitivity: dict[str, Any] = dict(
+        monte_carlo_weight_sensitivity(
+            batch_compliances,
+            base_weights,
+            delta=0.25,
+            n_draws=500,
+            seed=42,
+        )
+    )
+    sensitivity["dirichlet_alpha_1"] = dirichlet_weight_sensitivity(
         batch_compliances,
         base_weights,
-        delta=0.25,
         n_draws=500,
         seed=42,
     )
+
+    # Summarize Benford trigger frequencies across the 30 batches
+    benford_summary: dict[str, dict[str, int]] = {}
+    for row in batch_rows:
+        for alert in json.loads(row["alerts"]):
+            if alert["detector_name"] != "nigrini_benford":
+                continue
+            col = str(alert["details"]["column"])
+            stats = benford_summary.setdefault(
+                col,
+                {"triggered_delta_mad_gt_0005": 0, "triggered_abs_mad_gt_0015": 0},
+            )
+            if alert["is_triggered"]:
+                stats["triggered_delta_mad_gt_0005"] += 1
+            if alert["value"] is not None and float(alert["value"]) > 0.015:
+                stats["triggered_abs_mad_gt_0015"] += 1
+    correlations["benford_trigger_counts_30_batches"] = benford_summary
+
     redundancy = rule_redundancy_matrix(train_df, ruleset)
     return batch_rows, correlations, sensitivity, redundancy
 
@@ -325,10 +393,12 @@ def _run_abc(
                 scenario_q_y1 = q_y1
                 scenario_q = audit.q
 
-            metrics, dp_alert, eo_alert = _fit_measure_and_audit(
-                scenario_train,
-                test_df,
-                random_state=seed,
+            metrics, dp_alert, eo_alert, edu_dp_alert, edu_eo_alert = (
+                _fit_measure_and_audit(
+                    scenario_train,
+                    test_df,
+                    random_state=seed,
+                )
             )
             rows.append(
                 {
@@ -343,6 +413,10 @@ def _run_abc(
                     "demographic_parity_triggered": dp_alert.is_triggered,
                     "equalized_odds": eo_alert.value,
                     "equalized_odds_triggered": eo_alert.is_triggered,
+                    "education_demographic_parity": edu_dp_alert.value,
+                    "education_demographic_parity_triggered": edu_dp_alert.is_triggered,
+                    "education_equalized_odds": edu_eo_alert.value,
+                    "education_equalized_odds_triggered": edu_eo_alert.is_triggered,
                 }
             )
 
