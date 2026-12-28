@@ -480,7 +480,8 @@ C: Quarantine filtered
 The post-hoc comparison in Table~\ref{tab:families} shows a larger
 corruption-associated change for the scale-standardized logistic pipeline
 than for HistGradientBoosting. Nevertheless, for both families scenario C
-does not recover the scenario A performance lost in B (in F1 and ROC-AUC). For LogisticRegression,
+does not recover the scenario A performance lost in B (in F1 and ROC-AUC, and for
+LogisticRegression also in PR-AUC). For LogisticRegression,
 C was significantly below B (paired \(t\)-tests: PR-AUC \(p<0.001\), ROC-AUC
 \(p=0.038\), F1 \(p=0.007\)). In the fixed corruption design,
 hard-rule quarantine removes roughly one tenth of the training records, but
