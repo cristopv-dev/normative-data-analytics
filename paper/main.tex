@@ -28,9 +28,17 @@ statistical alert channel. On the Taiwan Credit Default dataset
 30 corruption batches specified a priori show a significant partial Spearman
 association between NCS and clean-test \(\Delta F_1\), controlling for
 quarantine rate (\(\rho=-0.735892\), \(p=5.384\times10^{-6}\)), but not for
-\(\Delta\)PR-AUC (\(\rho=-0.199775\), \(p=0.298796\)). The weighted compliance
-ranking is stable under 500 multiplicative weight perturbations of
-\(\pm25\%\) (median Spearman \(\rho=1.000000\), fifth percentile \(0.999555\)).
+\(\Delta\)PR-AUC (\(\rho=-0.199775\), \(p=0.298796\)). However, weighting shows
+no demonstrable advantage over the unweighted rule mean (95\% bootstrap CI for
+\(\rho_{\mathrm{NCS}}-\rho_{\mathrm{unweighted}}\): \([-0.081,0.045]\) for
+\(\Delta F_1\), \([-0.143,0.059]\) for \(\Delta\)PR-AUC), and controlling for
+the \texttt{soft\_high} corruption rate instead of \(Q\) reduces the
+\(\Delta F_1\) partial correlation to \(\rho=-0.323\) (\(p=0.087\)),
+indicating partial design dependence. The weighted compliance ranking is
+stable under 500 multiplicative weight perturbations of \(\pm25\%\) (median
+Spearman \(\rho=1.000000\), fifth percentile \(0.999555\)), but under a
+symmetric Dirichlet(\(\mathbf{1}_K\)) stress test (\(B=500\)) the fifth
+percentile drops to \(0.702\) (median \(0.975\), minimum \(0.510\)).
 In the 10-seed A/B/C experiment, quarantine filtering did not recover
 performance for HistGradientBoosting or the exploratory
 StandardScaler--LogisticRegression pipeline: scenario C was slightly below
@@ -382,8 +390,12 @@ controlling for quarantine. Both reported \(\Delta F_1\) associations are
 significant at the conventional 0.05 level. Neither \(\Delta\)PR-AUC
 association is significant. The weighted estimate is numerically more
 negative than its unweighted counterpart for both outcomes, but this
-comparison is descriptive; we did not perform a direct test of the
-difference between dependent correlations. Thus H1 receives outcome-specific
+comparison is descriptive. A paired bootstrap test (\(B=2{,}000\), seed 42)
+for the difference \(\rho_{\mathrm{NCS}}-\rho_{\mathrm{unweighted}}\) gives
+a 95\% confidence interval of \([-0.081,0.045]\) for \(\Delta F_1\) and
+\([-0.143,0.059]\) for \(\Delta\)PR-AUC. Because both intervals include zero,
+there is no demonstrable statistical advantage to weighting over the unweighted
+rule mean on this benchmark. Thus H1 receives outcome-specific
 support for F1, not a blanket confirmation across both metrics.
 
 \begin{figure}[ht]
@@ -499,7 +511,12 @@ and compare each perturbed NCS ranking with the base ranking. The saved
 summary is median \(\rho=1.000000\), fifth percentile
 \(\rho=0.999555\), minimum \(\rho=0.998665\), and mean
 \(\rho=0.999878\). The median and fifth percentile exceed the a priori
-stability threshold of 0.85.
+stability threshold of 0.85. Under a symmetric
+Dirichlet(\(\mathbf{1}_K\)) stress test (\(B=500\), seed 42) drawing arbitrary
+positive weights, ranking stability decreases: median \(\rho=0.975\), fifth
+percentile \(\rho=0.702\), and minimum \(\rho=0.510\). Thus stability holds
+under local perturbations around expert weights, not under arbitrary weight
+assignments.
 
 The redundancy matrix is computed as pairwise Pearson correlation between
 binary compliance vectors on the clean training partition. The four
@@ -550,10 +567,15 @@ only relative to the selected rule catalog: corruption outside
 \texttt{BILL\_AMT4--6} perturbations.
 
 The empirical study uses one tabular dataset, one pre-corruption split, one
-registered rule catalog, a specified synthetic corruption design, and a
+frozen rule catalog, a specified synthetic corruption design, and a
 limited number of model families. The 30-batch H1 analysis is not a
 population-level guarantee; the non-significant PR-AUC result and lack of
-quarantine recovery constrain the claims. The logistic comparison is
+quarantine recovery constrain the claims. The high-severity soft corruption
+directly targets catalog rules, so the H1 association is partly induced by
+design. Controlling for the \texttt{soft\_high} rate instead of \(Q\), the
+partial correlation with \(\Delta F_1\) drops to \(-0.323\) (\(p=0.087\)).
+Validation with corruptions designed independently of the rules, on
+additional datasets, remains future work. The logistic comparison is
 exploratory. The fairness quantities are group disparity summaries for
 attributes specified a priori, not causal estimates or normative determinations.
 Weights encode expert judgments and are not learned from outcomes.
