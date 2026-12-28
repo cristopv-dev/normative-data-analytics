@@ -28,7 +28,9 @@
 
 The operator
 
-\[\Phi(X, \mathcal{R}) \longrightarrow (Q, \mathrm{NCS}, \mathcal{V}, \mathcal{A})\]
+$$
+\Phi(X, \mathcal{R}) \longrightarrow (Q, \mathrm{NCS}, \mathcal{V}, \mathcal{A})
+$$
 
 $$
 Q=\frac{1}{N}\sum_{i=1}^{N}q_i
