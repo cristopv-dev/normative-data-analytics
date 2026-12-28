@@ -7,7 +7,7 @@
 Mathematically, normative analysis is expressed by the operator:
 
 $$
-\Phi(X,\mathcal R) \rightarrow (Q,NCS,\mathcal V,\mathcal A)
+\Phi(X,\mathcal R) \rightarrow (Q,\mathrm{NCS},\mathcal V,\mathcal A)
 $$
 
 The result components are:

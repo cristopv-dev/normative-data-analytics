@@ -313,7 +313,7 @@ Rule & Condition & Weight \\
 
 The rule catalog defines the operational scope of the audit; it is not claimed
 to encode every possible data defect. The clean training baseline has
-\(Q=0.0\) and NCS \(=0.9890764935790061\). The six \texttt{PAY\_AMT} columns
+\(Q=0.0\) and \(\mathrm{NCS}=0.9891\). The six \texttt{PAY\_AMT} columns
 are the only first-digit MAD inputs. Drift reference data and ECOD are fitted
 only on the clean training partition.
 
@@ -373,10 +373,10 @@ degradation. The \(p\)-values use the specified \(t\) approximation with
 \toprule
 Outcome & Compliance statistic & \(\rho\) & \(p\)-value \\
 \midrule
-\(\Delta F_1\) & Weighted NCS & -0.735892 & \(<0.001\) \\
-\(\Delta F_1\) & Unweighted mean & -0.729213 & \(<0.001\) \\
-\(\Delta\)PR-AUC & Weighted NCS & -0.199775 & 0.299 \\
-\(\Delta\)PR-AUC & Unweighted mean & -0.166788 & 0.387 \\
+\(\Delta F_1\) & Weighted NCS & -0.736 & \(<0.001\) \\
+\(\Delta F_1\) & Unweighted mean & -0.729 & \(<0.001\) \\
+\(\Delta\)PR-AUC & Weighted NCS & -0.200 & 0.299 \\
+\(\Delta\)PR-AUC & Unweighted mean & -0.167 & 0.387 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -407,7 +407,7 @@ levels \(\times\) 6 corruption mixes). Controlling for both \(Q\) and the
 \texttt{soft\_high} rate yields \(\rho=-0.138\) (\(p=0.482\)) for
 \(\Delta F_1\) and \(\rho=0.114\) (\(p=0.562\)) for \(\Delta\)PR-AUC;
 controlling for both \(Q\) and the categorical mix
-(\(\mathrm{df}=22\)) yields \(\rho=-0.143\) (\(p=0.50\)). Because the
+(\(\mathrm{df}=22\)) yields \(\rho=-0.143\) (\(p=0.505\)) for \(\Delta F_1\). Because the
 association vanishes under these additional controls, the \(Q\)-only
 \(p\)-value should not be interpreted as strong independent evidence. As an
 exploratory post-hoc check excluding the five batches with
@@ -617,7 +617,7 @@ directly targets catalog rules, so the H1 association is partly induced by
 design. Controlling for the \texttt{soft\_high} rate instead of \(Q\), the
 partial correlation with \(\Delta F_1\) drops to \(-0.323\) (\(p=0.087\));
 controlling for both \(Q\) and \texttt{soft\_high} simultaneously, it drops to
-\(-0.138\) (\(p=0.48\)) for \(\Delta F_1\) and \(0.114\) (\(p=0.56\)) for
+\(-0.138\) (\(p=0.482\)) for \(\Delta F_1\) and \(0.114\) (\(p=0.562\)) for
 \(\Delta\)PR-AUC. Validation with corruptions designed independently of the rules, on
 additional datasets, remains future work. The logistic comparison is
 exploratory. The fairness quantities are group disparity summaries for
